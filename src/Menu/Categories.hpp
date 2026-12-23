@@ -35,6 +35,10 @@ namespace Hamburbur::Category {
     inline constexpr const char* kEmotes = "Emotes";
     inline constexpr const char* kSoundBoard = "Sound Board";
 
+    inline constexpr const char* kBurgerBot = "Burger Bot";
+
+    inline constexpr const char* kMenuUsers = "Menu Users";
+
     struct Place {
         const char* name;
         const char* parent;
@@ -65,6 +69,8 @@ namespace Hamburbur::Category {
             {kFun, kTop},
             {kEmotes, kTop},
             {kSoundBoard, kTop},
+            {kBurgerBot, kTop},
+            {kMenuUsers, kTop},
     };
 
     inline constexpr const char* kMenuSettingGroups[] = {"Menu", "Color", "Animation", "Sound", "Notification", "Laser Panel"};

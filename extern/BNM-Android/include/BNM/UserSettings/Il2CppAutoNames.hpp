@@ -27,6 +27,12 @@ namespace Il2CppAuto {
         return r;
     }
 
+    inline const std::vector<std::pair<const char*, int>>& ExactRanks() {
+        static const std::vector<std::pair<const char*, int>> r = {
+            {"il2cpp_gchandle_new", 115}, {"il2cpp_gchandle_get_target", 117}, {"il2cpp_gchandle_free", 123}};
+        return r;
+    }
+
     struct LibInfo { uintptr_t base = 0; const ElfW(Phdr)* phdr = nullptr; int phnum = 0; bool found = false; };
 
     inline bool LooksScrambled(const char* s) {
@@ -97,6 +103,8 @@ namespace Il2CppAuto {
             __android_log_print(ANDROID_LOG_WARN, "Il2CppAuto", "the number of exports differs: the order may have shifted, check that the game starts");
         for (const auto& r : Ranks())
             if (r.second < (int)scrambled.size()) out[r.first] = scrambled[r.second].second;
+        if (scrambled.size() == kExpectedObfuscatedExports)
+            for (const auto& r : ExactRanks()) out[r.first] = scrambled[r.second].second;
         __android_log_print(ANDROID_LOG_INFO, "Il2CppAuto", "resolved %zu il2cpp names", out.size());
         return true;
     }

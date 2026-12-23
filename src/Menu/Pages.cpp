@@ -1,4 +1,5 @@
 #include "Pages.hpp"
+#include "BurgerBot.hpp"
 #include "Categories.hpp"
 #include "Mods.hpp"
 #include "Sound.hpp"
@@ -68,6 +69,10 @@ namespace Hamburbur::Pages {
             return rows;
         }
 
+        void Append(std::vector<Row>& rows, std::vector<Row> more) {
+            for (Row& row : more) rows.push_back(std::move(row));
+        }
+
         std::vector<Row> PickRows(Setting& setting, const std::string& tooltip, const std::string& wanted = "") {
             std::vector<Row> rows;
             for (int i = 0; i < static_cast<int>(setting.options.size()); ++i) {
@@ -80,18 +85,37 @@ namespace Hamburbur::Pages {
             return rows;
         }
 
-        std::vector<Row> PlayerRows() {
+        std::vector<Row> PlayerRows(bool onlyMenuUsers) {
             std::vector<Row> rows;
             for (const PlayerEntry& entry : Runtime::Players()) {
+                if (onlyMenuUsers && !entry.menuUser) continue;
                 char distance[24];
                 std::snprintf(distance, sizeof distance, " (%.0f m)", entry.distance);
                 const float x = entry.position[0];
                 const float y = entry.position[1];
                 const float z = entry.position[2];
-                rows.push_back(ActionRow(entry.name + distance, "Teleport yourself to this player", [x, y, z] {
+                const std::string mark = entry.menuUser && !onlyMenuUsers ? " [Menu]" : "";
+                rows.push_back(ActionRow(entry.name + mark + distance, "Teleport yourself to this player", [x, y, z] {
                     Runtime::Post([x, y, z] { Hamburbur::Mods::TeleportTo(x, y, z); });
                 }));
             }
+            return rows;
+        }
+
+        std::vector<Row> MenuUserRows() {
+            std::vector<Row> rows = PlayerRows(true);
+            if (rows.empty()) rows.push_back(ActionRow("No other menu users here", "People in your code with this menu show up here", {}));
+            Append(rows, ModsWhere([](const Mod& mod) { return mod.category == Category::kMenuUsers; }));
+            rows.push_back(SettingRow(Options::showMenuUser));
+            return rows;
+        }
+
+        std::vector<Row> BurgerBotRows() {
+            std::vector<Row> rows = ModsWhere([](const Mod& mod) { return mod.category == Category::kBurgerBot; });
+            rows.push_back(ActionRow("Status: " + BurgerBot::Status(), "What the bot is doing", {}));
+            const std::string heard = BurgerBot::LastHeard();
+            if (!heard.empty()) rows.push_back(ActionRow("Heard: " + heard, "The last request it understood", {}));
+            for (Setting* setting : {&Options::botVoice, &Options::botHearMe, &Options::botTeleport, &Options::botMonsters, &Options::botMost, &Options::botWait}) rows.push_back(SettingRow(*setting));
             return rows;
         }
 
@@ -136,7 +160,7 @@ namespace Hamburbur::Pages {
         }
 
         bool IsPage(const std::string& name) {
-            for (const char* page : {Category::kItemList, Category::kMonsterList, Category::kPrefabList, Category::kPlayers, Category::kSoundBoard}) {
+            for (const char* page : {Category::kItemList, Category::kMonsterList, Category::kPrefabList, Category::kPlayers, Category::kSoundBoard, Category::kBurgerBot, Category::kMenuUsers}) {
                 if (name == page) return true;
             }
             return false;
@@ -192,10 +216,6 @@ namespace Hamburbur::Pages {
             return names;
         }
 
-        void Append(std::vector<Row>& rows, std::vector<Row> more) {
-            for (Row& row : more) rows.push_back(std::move(row));
-        }
-
         std::vector<Row> Content(const std::string& category) {
             if (category == kFavourites) return ModsWhere([](const Mod& mod) { return mod.favourite.load(); });
             if (category == kEnabled) return ModsWhere([](const Mod& mod) { return mod.enabled.load(); });
@@ -203,7 +223,9 @@ namespace Hamburbur::Pages {
             if (category == Category::kMonsterList) return PickRows(Options::mob, "Picks this for Spawn Monster");
             if (category == Category::kPrefabList) return PickRows(Options::prefab, "Picks this for the prefab mods");
             if (category == kThemes) return PickRows(Options::theme, "Uses this theme");
-            if (category == Category::kPlayers) return PlayerRows();
+            if (category == Category::kPlayers) return PlayerRows(false);
+            if (category == Category::kMenuUsers) return MenuUserRows();
+            if (category == Category::kBurgerBot) return BurgerBotRows();
             if (category == Category::kSoundBoard) return SoundRows();
             if (category == kConfig) return ConfigRows();
             if (category == kCredits) return CreditRows();

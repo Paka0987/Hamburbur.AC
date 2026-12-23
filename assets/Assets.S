@@ -17,3 +17,12 @@ hamburbur_emotes:
     .incbin "emotes.pack"
 hamburbur_emotes_end:
     .byte 0
+    .balign 16
+    .global hamburbur_voice
+    .hidden hamburbur_voice
+    .global hamburbur_voice_end
+    .hidden hamburbur_voice_end
+hamburbur_voice:
+    .incbin "voice.pack"
+hamburbur_voice_end:
+    .byte 0

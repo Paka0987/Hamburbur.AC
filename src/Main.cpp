@@ -11,6 +11,7 @@
 #include "AirStrike.hpp"
 #include "BlackHole.hpp"
 #include "Builder.hpp"
+#include "BurgerBot.hpp"
 #include "Domain.hpp"
 #include "Emotes.hpp"
 #include "HollowPurple.hpp"
@@ -20,6 +21,7 @@
 #include "SpawnGuard.hpp"
 #include "Weapons.hpp"
 #include "Sound.hpp"
+#include "Speech.hpp"
 #include "XrControllerState.hpp"
 #include "XrHook.hpp"
 
@@ -141,6 +143,7 @@ namespace {
         Builder::Tick();
         BlackHole::Tick();
         AirStrike::Tick();
+        BurgerBot::Tick();
         const double menuStart = Runtime::Now();
         if (newFrame) {
             TickHandMenu();
@@ -159,6 +162,7 @@ namespace {
         Weapons::InstallHooks();
         Protection::InstallHooks();
         Sound::InstallHooks();
+        Speech::InstallHooks();
         Emotes::InstallHooks();
     }
 }

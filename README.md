@@ -33,6 +33,8 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 | Fun | Hollow Purple, effects, sounds |
 | Emotes | Emote Wheel |
 | Sound Board | Plays your own sound files |
+| Burger Bot | A talking bot that listens to voice chat and spawns items or teleports you when asked |
+| Menu Users | Shows who else in your code uses this menu |
 
 ## Controls
 
@@ -42,9 +44,22 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 - A name ending in `>` opens another page. The return button goes back one page.
 - Mods marked `(N/A)` were not found in your game version.
 
+## Burger Bot
+
+Turn on **Burger Bot** and people near you can ask it for things by voice:
+
+- "Burger Bot, spawn a banana" or "spawn three big red pistols"
+- "Burger Bot, spawn something random"
+- "Burger Bot, TP to me" or "TP to" and a player name. This moves only you.
+- "Burger Bot, what can you do", "tell me a joke", "be quiet"
+
+It answers in a robot voice through your mic. The first start unpacks about 80 MB of speech files. Speech is recognized on the headset. Audio is never saved or sent anywhere.
+
+Player names that are not normal words are matched by how they sound, so some names will not work.
+
 ## Compatibility
 
-Made for Animal Company 1.104.5.4377 (ARM64, Unity 6). Other versions may be missing methods or fields, which turns the affected mods off.
+Made for Animal Company 1.104.5.4377 and checked against the files of 1.105.0.4393 (ARM64, Unity 6). Other versions may be missing methods or fields, which turns the affected mods off.
 
 ## Building
 
@@ -83,7 +98,7 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/HamburburAC/`.
 | `src/Menu` | Hand menu, pages, theme models |
 | `src/Mods` | The mods |
 | `src/Overlay` | OpenXR laser panel |
-| `assets` | Packed themes, menu sounds and emotes |
+| `assets` | Packed themes, menu sounds, emotes and the speech recognizer |
 | `extern` | Third-party libraries |
 
 ### Adding a mod

@@ -71,6 +71,7 @@ namespace Hamburbur::Game {
         Pin() = default;
         Pin(const Pin&) = delete;
         Pin& operator=(const Pin&) = delete;
+        ~Pin();
 
         void Set(void* object);
         void* Get() const;

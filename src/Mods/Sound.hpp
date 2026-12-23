@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -22,6 +23,8 @@ namespace Hamburbur::SoundBoard {
     int DanceRestarts();
     void Prepare(const std::string& name);
     void PlayBuiltIn(const std::string& name);
+    void PlaySamples(const std::string& name, const std::vector<std::int16_t>& speech, int rate);
+    bool FreeFor(const std::string& name);
     void Stop();
     void Reload();
     void ShowFolder();

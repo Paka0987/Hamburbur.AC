@@ -56,18 +56,23 @@ add_library(HamburburAC SHARED
         src/Menu/Scene.cpp
         src/Mods/AirStrike.cpp
         src/Mods/BlackHole.cpp
+        src/Mods/BotBrain.cpp
         src/Mods/Builder.cpp
+        src/Mods/BurgerBot.cpp
         src/Mods/Domain.cpp
         src/Mods/EmoteWheel.cpp
         src/Mods/Emotes.cpp
         src/Mods/HollowPurple.cpp
         src/Mods/ItemMods.cpp
+        src/Mods/MenuUsers.cpp
         src/Mods/Mods.cpp
         src/Mods/Monsters.cpp
         src/Mods/Prefabs.cpp
         src/Mods/Projectiles.cpp
         src/Mods/Protection.cpp
+        src/Mods/RobotVoice.cpp
         src/Mods/Sound.cpp
+        src/Mods/Speech.cpp
         src/Mods/Weapons.cpp
         src/Overlay/XrHands.cpp
         src/Overlay/XrHook.cpp
@@ -84,7 +89,7 @@ add_library(HamburburAC SHARED
 
 set_source_files_properties(assets/Assets.S PROPERTIES
         INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/assets
-        OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/menu.pack;${CMAKE_CURRENT_SOURCE_DIR}/assets/emotes.pack"
+        OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/menu.pack;${CMAKE_CURRENT_SOURCE_DIR}/assets/emotes.pack;${CMAKE_CURRENT_SOURCE_DIR}/assets/voice.pack"
 )
 
 target_include_directories(HamburburAC PRIVATE

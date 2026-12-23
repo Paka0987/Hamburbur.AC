@@ -1,0 +1,29 @@
+#pragma once
+
+#include "BotBrain.hpp"
+#include "Game.hpp"
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace Hamburbur::Speech {
+    struct Heard {
+        BotBrain::Request request;
+        std::string text;
+        std::shared_ptr<Game::Pin> source;
+        bool mine = false;
+    };
+
+    void InstallHooks();
+    bool CanHear();
+    void Start();
+    void Stop();
+    void SetPlayers(const std::vector<std::string>& names);
+    void Own(const float* data, int count, int channels, int rate);
+    void Own(const std::int16_t* data, int count, int channels, int rate);
+    void Deafen(double seconds);
+    std::vector<Heard> Take();
+    std::string Status();
+}

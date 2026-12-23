@@ -4,9 +4,13 @@
 #include "SpawnGuard.hpp"
 #include "Data.hpp"
 
+#include <android/log.h>
+
+#include <BNM/UserSettings/Il2CppAutoNames.hpp>
+#include <Internals.hpp>
+
 #include <algorithm>
 #include <cmath>
-#include <dlfcn.h>
 #include <map>
 #include <stdexcept>
 
@@ -45,11 +49,11 @@ namespace Hamburbur::Game {
             Release release = nullptr;
 
             Handles() {
-                void* library = dlopen("libil2cpp.so", RTLD_NOW | RTLD_NOLOAD);
-                if (!library) return;
-                create = reinterpret_cast<Create>(dlsym(library, "il2cpp_gchandle_new"));
-                target = reinterpret_cast<Target>(dlsym(library, "il2cpp_gchandle_get_target"));
-                release = reinterpret_cast<Release>(dlsym(library, "il2cpp_gchandle_free"));
+                const auto find = [](const char* name) { return BNM::Internal::GetIl2CppMethod(Il2CppAuto::Name(name)); };
+                create = reinterpret_cast<Create>(find("il2cpp_gchandle_new"));
+                target = reinterpret_cast<Target>(find("il2cpp_gchandle_get_target"));
+                release = reinterpret_cast<Release>(find("il2cpp_gchandle_free"));
+                __android_log_print(ANDROID_LOG_INFO, "Hamburbur", Ready() ? "object handles ready" : "object handles missing, spawned objects are not safe");
             }
 
             bool Ready() const { return create && target && release; }
@@ -60,6 +64,8 @@ namespace Hamburbur::Game {
             return handles;
         }
     }
+
+    Pin::~Pin() { Set(nullptr); }
 
     void Pin::Set(void* object) {
         if (handle) Api().release(handle);

@@ -1,6 +1,7 @@
 #include "Sound.hpp"
 #include "Core.hpp"
 #include "Pack.hpp"
+#include "Speech.hpp"
 
 #include <BNMResolve.hpp>
 
@@ -396,8 +397,11 @@ namespace Hamburbur {
             __android_log_print(ANDROID_LOG_INFO, kTag, "sound board goes out through %s", name);
         }
 
+        bool Recent(const std::atomic<double>& time) { return Runtime::Now() - time.load() < 1.0; }
+
         template <typename T>
         void Mix(Path path, const char* name, T* data, int count, int channels, int rate) {
+            if (Options::botHearMe.On() && (path == WebRtc || !Recent(lastOutgoing))) Speech::Own(data, count, channels, rate);
             if (!Options::boardMic.On() || !data || count <= 0 || channels <= 0) return;
             if (rate < 8000 || rate > 192000) rate = kBoardRate;
             const float gain = Options::boardVolume.Float();
@@ -416,7 +420,6 @@ namespace Hamburbur {
             }
         }
 
-        bool Recent(const std::atomic<double>& time) { return Runtime::Now() - time.load() < 1.0; }
 
         void NewOutgoing(void* source, float* data, int rate, int channels, int count, void* method) {
             if (data && count > 0 && count <= 192000 && channels > 0) {
@@ -688,12 +691,22 @@ namespace Hamburbur {
             static const std::vector<Pack::Clip> clips = Pack::LoadClips("effects");
             const auto clip = std::find_if(clips.begin(), clips.end(), [&](const Pack::Clip& entry) { return entry.name == name; });
             if (clip == clips.end()) return;
-            constexpr std::size_t scale = kBoardRate / Pack::kClipRate;
-            std::vector<std::int16_t> samples(clip->samples.size() * scale);
+            PlaySamples(name, clip->samples, Pack::kClipRate);
+        }
+
+        bool FreeFor(const std::string& name) {
+            std::scoped_lock guard(lock);
+            if (Finished()) board = {};
+            return board.name.empty() || board.name == name;
+        }
+
+        void PlaySamples(const std::string& name, const std::vector<std::int16_t>& speech, int rate) {
+            const std::size_t scale = static_cast<std::size_t>(kBoardRate / rate);
+            std::vector<std::int16_t> samples(speech.size() * scale);
             for (std::size_t i = 0; i < samples.size(); ++i) {
                 const std::size_t index = i / scale;
-                const int now = clip->samples[index];
-                const int next = index + 1 < clip->samples.size() ? clip->samples[index + 1] : 0;
+                const int now = speech[index];
+                const int next = index + 1 < speech.size() ? speech[index + 1] : 0;
                 samples[i] = static_cast<std::int16_t>(now + (next - now) * static_cast<int>(i % scale) / static_cast<int>(scale));
             }
             Stop();

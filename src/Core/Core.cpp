@@ -244,6 +244,15 @@ namespace Hamburbur {
         Setting& emoteHover = Toggle("Emotes", "emote_hover", "Emotes Hover You", true);
         Setting& emoteHeight = Decimal("Emotes", "emote_height", "Emote Hover Height", 1.0f, 0.2f, 5.0f, 0.2f);
 
+        Setting& showMenuUser = Toggle("Menu Users", "show_menu_user", "Show Others I Use This Menu", true);
+
+        Setting& botVoice = Toggle("Burger Bot", "bot_voice", "Bot Answers Out Loud", true);
+        Setting& botHearMe = Toggle("Burger Bot", "bot_hear_me", "Bot Listens To You Too", true);
+        Setting& botTeleport = Toggle("Burger Bot", "bot_teleport", "Bot Can Teleport You", true);
+        Setting& botMonsters = Toggle("Burger Bot", "bot_monsters", "Bot Can Spawn Monsters", false);
+        Setting& botMost = Integer("Burger Bot", "bot_most", "Most Items Per Request", 5, 1, 20);
+        Setting& botWait = Integer("Burger Bot", "bot_wait", "Seconds Between Requests", 3, 0, 30);
+
         Setting& layout = Choice("Laser Panel", "layout", "Layout", 0, {"Hamburbur Pages", "BUNI Tabs", "Sidebar"});
         Setting& buttonsPerPage = Integer("Laser Panel", "per_page", "Buttons Per Page", 8, 4, 10);
         Setting& docked = Toggle("Laser Panel", "docked", "Follow Hand", true);

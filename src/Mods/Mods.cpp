@@ -5,12 +5,14 @@
 #include "AirStrike.hpp"
 #include "BlackHole.hpp"
 #include "Builder.hpp"
+#include "BurgerBot.hpp"
 #include "Domain.hpp"
 #include "Emotes.hpp"
 #include "Gun.hpp"
 #include "HollowPurple.hpp"
 #include "ItemMods.hpp"
 #include "LinePool.hpp"
+#include "MenuUsers.hpp"
 #include "Monsters.hpp"
 #include "Prefabs.hpp"
 #include "Projectiles.hpp"
@@ -598,6 +600,8 @@ namespace Hamburbur::Mods {
         AirStrike::Register();
         Builder::Register();
         Emotes::Register();
+        BurgerBot::Register();
+        MenuUsers::Register();
 
         AddToggle(Category::kVisual, "Player Tracers", "Lines from your hand to every player", [] { Tracers(playerTracers, false); }, {}, [] { playerTracers.Clear(); });
         AddToggle(Category::kVisual, "Player Boxes", "Boxes around every player", [] { Boxes(playerBoxes, false); }, {}, [] { playerBoxes.Clear(); });
@@ -632,13 +636,16 @@ namespace Hamburbur::Mods {
         const double now = Runtime::Now();
         if (now < nextList) return;
         nextList = now + 1.0;
+        const std::vector<NetPlayer*> others = Others();
+        MenuUsers::Update(others);
+        BurgerBot::Update(others);
         std::vector<PlayerEntry> entries;
         const Vector3 origin = player->Head()->GetPosition();
-        for (NetPlayer* other : Others()) {
+        for (NetPlayer* other : others) {
             ::Transform* head = other->Part("head");
             if (!head || !head->Alive()) continue;
             const Vector3 position = head->GetPosition();
-            entries.push_back({other->DisplayName(), Vector3::Distance(origin, position), {position.x, position.y, position.z}});
+            entries.push_back({other->DisplayName(), Vector3::Distance(origin, position), {position.x, position.y, position.z}, MenuUsers::Has(other)});
         }
         Runtime::SetPlayers(std::move(entries));
     }
