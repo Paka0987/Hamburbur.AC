@@ -10,7 +10,7 @@
 
 namespace Hamburbur::Speech {
     struct Heard {
-        BotBrain::Request request;
+        std::vector<BotBrain::Request> requests;
         std::string text;
         std::shared_ptr<Game::Pin> source;
         bool mine = false;

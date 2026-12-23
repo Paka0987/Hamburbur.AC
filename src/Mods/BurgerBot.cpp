@@ -1,10 +1,12 @@
 #include "BurgerBot.hpp"
+#include "BotTalk.hpp"
 #include "Categories.hpp"
 #include "Core.hpp"
 #include "Data.hpp"
 #include "Game.hpp"
 #include "ItemMods.hpp"
 #include "Monsters.hpp"
+#include "Prefabs.hpp"
 #include "RobotVoice.hpp"
 #include "Sound.hpp"
 #include "SpawnGuard.hpp"
@@ -13,9 +15,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <ctime>
 #include <deque>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <thread>
 
 namespace Hamburbur::BurgerBot {
@@ -28,6 +32,8 @@ namespace Hamburbur::BurgerBot {
         constexpr double kSpawnGap = 0.15;
         constexpr float kSpeakerRange = 3.0f;
         constexpr float kInFront = 0.9f;
+        constexpr std::size_t kMostWaiting = 4;
+        constexpr std::size_t kMostKept = 200;
 
         struct Other {
             Ref<NetPlayer> player;
@@ -39,19 +45,36 @@ namespace Hamburbur::BurgerBot {
             Vector3 place;
             int hue = -1;
             float size = 0.0f;
+            int batch = 0;
+        };
+
+        struct Job {
+            std::vector<Request> requests;
+            std::string speaker;
+            bool mine = false;
+        };
+
+        struct Made {
+            Ref<::Component> item;
+            int batch = 0;
         };
 
         std::vector<std::unique_ptr<Other>> others;
         std::deque<Order> orders;
+        std::deque<Job> line;
+        std::deque<std::unique_ptr<Made>> made;
+        std::optional<Vector3> cameFrom;
+        std::string lastSaid;
+        int batch = 0;
         double nextSpawn = 0.0;
         double nextRequest = 0.0;
         Mod* mod = nullptr;
         std::mutex textLock;
         std::string lastHeard;
 
-        std::string Pick(std::initializer_list<const char*> lines) { return *(lines.begin() + std::rand() % static_cast<int>(lines.size())); }
-
         void Speak(const std::string& text) {
+            if (text.empty()) return;
+            lastSaid = text;
             if (!Options::botVoice.On() || !SoundBoard::FreeFor(kName)) {
                 Runtime::Notify(kName, text);
                 return;
@@ -93,84 +116,246 @@ namespace Hamburbur::BurgerBot {
             return head->GetPosition() + forward * kInFront;
         }
 
-        void GoTo(Other* other) {
-            ::Transform* head = HeadOf(other);
-            if (!head) return Speak("I can not find that player.");
-            Speak("Teleporting to " + other->name + ".");
-            player->Teleport(head->GetPosition());
+        Other* Find(const std::string& name) {
+            const auto found = std::find_if(others.begin(), others.end(), [&](const auto& other) { return other->name == name; });
+            return name.empty() || found == others.end() ? nullptr : found->get();
         }
 
-        void Serve(const Request& request, ::Transform* head, bool random) {
-            const int count = std::min(request.count, Options::botMost.Int());
-            const Vector3 centre = Before(head);
-            std::string id = request.target;
-            for (int i = 0; i < count; ++i) {
-                if (random) {
-                    for (int tries = 0; tries == 0 || (tries < 20 && SpawnGuard::Blocked(id)); ++tries) id = Data::items[static_cast<std::size_t>(std::rand()) % Data::items.size()];
-                }
-                const float angle = static_cast<float>(i) * 2.4f;
-                const float radius = 0.18f * std::sqrt(static_cast<float>(i));
-                orders.push_back({id, centre + Vector3(std::cos(angle) * radius, 0.1f, std::sin(angle) * radius), request.hue, request.size});
+        std::string GoTo(Other* other) {
+            if (!Options::botTeleport.On()) return "Teleporting is turned off.";
+            ::Transform* head = HeadOf(other);
+            if (!head) return "I can not find that player.";
+            cameFrom = player->Head()->GetPosition();
+            player->Teleport(head->GetPosition());
+            return "Teleporting to " + other->name + ".";
+        }
+
+        std::string GoBack() {
+            if (!Options::botTeleport.On()) return "Teleporting is turned off.";
+            if (!cameFrom) return "I have not teleported yet.";
+            const Vector3 target = *cameFrom;
+            cameFrom = player->Head()->GetPosition();
+            player->Teleport(target);
+            return "Going back.";
+        }
+
+        Other* Nearest() {
+            Other* best = nullptr;
+            float closest = 0.0f;
+            const Vector3 place = player->Head()->GetPosition();
+            for (const auto& other : others) {
+                ::Transform* head = HeadOf(other.get());
+                const float distance = head ? Vector3::Distance(head->GetPosition(), place) : 0.0f;
+                if (!head || (best && distance >= closest)) continue;
+                closest = distance;
+                best = other.get();
             }
-            const std::string name = random ? "surprise" : BotBrain::SpokenItem(id);
-            if (request.count > count) Speak("I can only make " + BotBrain::Number(count) + " at once.");
-            else if (count > 1) Speak(BotBrain::Number(count) + " times " + name + ", coming right up.");
-            else Speak(Pick({"One ", "Order up, ", "Here is your "}) + name + ".");
+            return best;
+        }
+
+        std::string WhereIs(const std::string& name, ::Transform* from) {
+            ::Transform* head = HeadOf(Find(name));
+            if (!head) return "I can not find that player.";
+            if (head == from) return name + " is you.";
+            const Vector3 way = head->GetPosition() - from->GetPosition();
+            const Vector3 forward = from->GetForward();
+            const float ahead = forward.x * way.x + forward.z * way.z;
+            const float right = forward.z * way.x - forward.x * way.z;
+            const int distance = static_cast<int>(std::lround(way.magnitude()));
+            const std::string side = std::abs(ahead) >= std::abs(right) ? (ahead >= 0.0f ? "in front of you" : "behind you") : (right >= 0.0f ? "to your right" : "to your left");
+            const std::string height = way.y > 4.0f ? ", and above you" : way.y < -4.0f ? ", and below you" : "";
+            return name + " is " + BotTalk::Count(distance, "meter") + " " + side + height + ".";
+        }
+
+        std::string WhoIsHere() {
+            if (others.empty()) return "Nobody is here but my boss.";
+            std::vector<std::string> names;
+            for (const auto& other : others) if (names.size() < 6) names.push_back(other->name);
+            return "I see " + BotTalk::Count(static_cast<int>(others.size()), "player") + " and my boss. " + BotTalk::List(names) + ".";
+        }
+
+        std::string MenuToday() {
+            std::vector<std::string> names;
+            for (const char* kind : {"food", "weapon", "flying"}) {
+                const std::vector<std::string> choices = BotBrain::Choices(kind);
+                names.push_back(BotBrain::SpokenItem(choices[static_cast<std::size_t>(std::rand()) % choices.size()]));
+            }
+            return "I have " + BotBrain::Number(static_cast<int>(Data::items.size())) + " items. Today I like " + BotTalk::List(names) + ".";
+        }
+
+        std::string Clean(bool all) {
+            if (all) orders.clear();
+            std::erase_if(made, [](const auto& entry) { return !entry->item.Get() || !entry->item.Get()->Alive(); });
+            if (made.empty()) return "There is nothing to clean.";
+            const int newest = made.back()->batch;
+            int gone = 0;
+            int held = 0;
+            for (const auto& entry : made) {
+                if (!all && entry->batch != newest) continue;
+                if (!Prefabs::Mine(entry->item.Get())) {
+                    ++held;
+                    continue;
+                }
+                ItemMods::Despawn(entry->item.Get());
+                entry->batch = -1;
+                ++gone;
+            }
+            std::erase_if(made, [](const auto& entry) { return entry->batch < 0; });
+            if (gone == 0) return "Someone is holding that.";
+            return "I cleaned up " + BotTalk::Count(gone, "item") + "." + (held > 0 ? " Someone is holding the rest." : "");
+        }
+
+        std::string Style(const Request& request) {
+            const char* size = request.size == 0.0f ? "" : request.size > 0.0f ? "big " : "small ";
+            for (const auto& [name, hue] : {std::pair("red ", 0), std::pair("orange ", 20), std::pair("gold ", 35), std::pair("yellow ", 42), std::pair("green ", 85), std::pair("cyan ", 128),
+                                            std::pair("blue ", 165), std::pair("purple ", 195), std::pair("pink ", 225)}) {
+                if (hue == request.hue) return std::string(size) + name;
+            }
+            return size;
+        }
+
+        std::string Choose(const std::vector<std::string>& choices, bool gift) {
+            for (int tries = 0; tries < 30; ++tries) {
+                const std::string& id = choices[static_cast<std::size_t>(std::rand()) % choices.size()];
+                if (!SpawnGuard::Blocked(id) && !(gift && BotBrain::Harmful(id))) return id;
+            }
+            return {};
+        }
+
+        std::string Serve(const Request& request, const Job& job, ::Transform* head, std::string& problem) {
+            const bool random = request.wish == Wish::RandomItem;
+            const bool gift = !request.player.empty() && request.player != job.speaker;
+            if (!random && SpawnGuard::Blocked(request.target)) return problem = "Sorry, that item is not safe.", "";
+            if (!random && gift && BotBrain::Harmful(request.target)) return problem = "I do not give that to other players.", "";
+            std::vector<::Transform*> places;
+            if (request.player == BotBrain::kEveryone) {
+                for (const auto& other : others) if (::Transform* found = HeadOf(other.get())) places.push_back(found);
+                if (places.empty()) return problem = "Nobody else is here.", "";
+            } else if (!request.player.empty()) {
+                places.push_back(HeadOf(Find(request.player)));
+                if (!places.back()) return problem = "I can not find that player.", "";
+            } else {
+                places.push_back(head);
+            }
+            const std::vector<std::string> choices = random ? (request.target.empty() ? Data::items : BotBrain::Choices(request.target)) : std::vector<std::string>{};
+            const int count = std::min(request.count, Options::botMost.Int());
+            std::string id = request.target;
+            for (::Transform* place : places) {
+                const Vector3 centre = Before(place);
+                for (int i = 0; i < (places.size() > 1 ? 1 : count); ++i) {
+                    if (random) id = Choose(choices, gift);
+                    if (id.empty()) return problem = "Sorry, I am out of those.", "";
+                    const float angle = static_cast<float>(orders.size()) * 2.4f;
+                    const float radius = places.size() > 1 ? 0.0f : 0.18f * std::sqrt(static_cast<float>(orders.size()));
+                    orders.push_back({id, centre + Vector3(std::cos(angle) * radius, 0.1f, std::sin(angle) * radius), request.hue, request.size, batch});
+                }
+            }
+            if (request.count > count && places.size() == 1) problem = "I can only make " + BotBrain::Number(count) + " at once.";
+            const std::string name = Style(request) + (random && count > 1 ? "surprise" : BotBrain::SpokenItem(id));
+            if (places.size() > 1) return "one " + (random ? Style(request) + "surprise" : name) + " for everyone";
+            return BotTalk::Count(count, name) + (gift ? " for " + request.player : "");
+        }
+
+        std::string Act(const Request& request, const Job& job, ::Transform* head, Other* speaker, std::vector<std::string>& served) {
+            switch (request.wish) {
+                case Wish::ToSpeaker:
+                    if (job.mine) return "You are already here.";
+                    return speaker ? GoTo(speaker) : "I can not tell who you are.";
+                case Wish::ToPlayer: return GoTo(Find(request.target));
+                case Wish::NearestPlayer: return others.empty() ? "Nobody else is here." : GoTo(Nearest());
+                case Wish::RandomPlayer: return others.empty() ? "Nobody else is here." : GoTo(others[static_cast<std::size_t>(std::rand()) % others.size()].get());
+                case Wish::GoBack: return GoBack();
+                case Wish::Clean: return Clean(request.target == "all");
+                case Wish::Monster:
+                    if (!Options::botMonsters.On() || !Monsters::CanSpawn()) return "Monsters are not on the menu today.";
+                    if (!request.player.empty() && request.player != job.speaker) return "I do not send monsters to other players.";
+                    Monsters::Spawn(request.target, Before(head));
+                    return "One " + BotBrain::SpokenMonster(request.target) + ", good luck.";
+                case Wish::Item: case Wish::RandomItem: {
+                    std::string problem;
+                    std::string text = Serve(request, job, head, problem);
+                    if (!text.empty()) served.push_back(std::move(text));
+                    return problem;
+                }
+                default: return BotTalk::Chat(request);
+            }
+        }
+
+        void Run(const Job& job) {
+            Other* speaker = Find(job.speaker);
+            ::Transform* head = HeadOf(speaker);
+            if (!head) head = player->Head();
+            nextRequest = Runtime::Now() + Options::botWait.Float();
+            ++batch;
+            std::vector<std::string> served;
+            std::string rest;
+            for (const Request& request : job.requests) {
+                const std::string text = Act(request, job, head, speaker, served);
+                if (!text.empty()) rest += (rest.empty() ? "" : " ") + text;
+            }
+            std::string text;
+            if (!served.empty()) {
+                const bool friendly = speaker && std::rand() % 3 == 0;
+                text = BotTalk::List(served) + (friendly ? ", for my friend " + speaker->name + "." : BotTalk::Pick({", coming right up.", ", enjoy.", ", hot and fresh.", ", order up."}));
+            }
+            Speak(text + (text.empty() || rest.empty() ? "" : " ") + rest);
+        }
+
+        std::string Reply(const Request& request, const Speech::Heard& heard, Other* speaker, ::Transform* head) {
+            switch (request.wish) {
+                case Wish::Repeat: return lastSaid.empty() ? "I did not say anything." : lastSaid;
+                case Wish::Time: {
+                    const std::time_t now = std::time(nullptr);
+                    std::tm local{};
+                    localtime_r(&now, &local);
+                    return "It is " + BotTalk::Clock(local.tm_hour, local.tm_min) + ".";
+                }
+                case Wish::MyName: return heard.mine ? "You are my boss." : speaker ? "You are " + speaker->name + "." : "I can not tell who you are.";
+                case Wish::WhoIsHere: return WhoIsHere();
+                case Wish::WhereIs: return WhereIs(request.target, head);
+                case Wish::Menu: return MenuToday();
+                default: return BotTalk::Chat(request);
+            }
+        }
+
+        bool Works(const Request& request) {
+            switch (request.wish) {
+                case Wish::Item: case Wish::RandomItem: case Wish::Monster: case Wish::ToPlayer: case Wish::ToSpeaker: case Wish::NearestPlayer: case Wish::RandomPlayer: case Wish::GoBack: case Wish::Clean: return true;
+                default: return false;
+            }
         }
 
         void Handle(const Speech::Heard& heard) {
-            const Request& request = heard.request;
+            if (heard.requests.empty()) return;
             {
                 std::scoped_lock guard(textLock);
                 lastHeard = heard.text;
             }
             Other* speaker = heard.mine ? nullptr : Speaker(heard);
-            ::Transform* head = speaker ? HeadOf(speaker) : nullptr;
             Runtime::Notify(kName, (heard.mine ? "You" : speaker ? speaker->name : "Someone") + ": " + heard.text);
+            ::Transform* head = HeadOf(speaker);
             if (!head) head = player->Head();
 
-            switch (request.wish) {
-                case Wish::Listen: return Speak(Pick({"Yes?", "What can I get you?", "Burger Bot is listening."}));
-                case Wish::Hello: return Speak(Pick({"Hello, my friend.", "Hi, are you hungry?"}));
-                case Wish::Who: return Speak("I am Burger Bot. I make items, not burgers.");
-                case Wish::Help: return Speak("Say Burger Bot, spawn, and an item. Or say, teleport to, and a player.");
-                case Wish::Thanks: return Speak(Pick({"You are welcome.", "Come back soon."}));
-                case Wish::Joke:
-                    return Speak(Pick({"Why did the burger cross the road? Because the chicken was busy.", "What do you call a cold burger? A chili burger.",
-                                       "I told a joke about cheese. It was too cheesy."}));
-                case Wish::Quiet:
+            if (std::none_of(heard.requests.begin(), heard.requests.end(), Works)) {
+                const Request& request = heard.requests.front();
+                if (request.wish == Wish::Quiet || request.wish == Wish::Cancel) {
                     orders.clear();
-                    return SoundBoard::Stop();
-                case Wish::Confused: return Speak(Pick({"I did not understand that.", "Please say that again."}));
-                case Wish::UnknownItem: return Speak("Sorry, that is not on the menu.");
-                case Wish::UnknownPlayer: return Speak("I do not know that player.");
-                default: break;
-            }
-
-            const double now = Runtime::Now();
-            if (now < nextRequest || !orders.empty()) return Speak("Please wait, the grill is hot.");
-            nextRequest = now + Options::botWait.Float();
-            switch (request.wish) {
-                case Wish::ToSpeaker:
-                    if (!Options::botTeleport.On()) return Speak("Teleporting is turned off.");
-                    if (heard.mine) return Speak("You are already here.");
-                    if (!speaker) return Speak("I can not tell who you are.");
-                    return GoTo(speaker);
-                case Wish::ToPlayer: {
-                    if (!Options::botTeleport.On()) return Speak("Teleporting is turned off.");
-                    for (const auto& other : others) if (other->name == request.target) return GoTo(other.get());
-                    return Speak("I can not find that player.");
+                    line.clear();
                 }
-                case Wish::Monster:
-                    if (!Options::botMonsters.On() || !Monsters::CanSpawn()) return Speak("Monsters are not on the menu today.");
-                    Speak("One " + BotBrain::SpokenMonster(request.target) + ", good luck.");
-                    return Monsters::Spawn(request.target, Before(head));
-                case Wish::Item:
-                    if (SpawnGuard::Blocked(request.target)) return Speak("Sorry, that item is not safe.");
-                    return Serve(request, head, false);
-                case Wish::RandomItem: return Serve(request, head, true);
-                default: return;
+                if (request.wish == Wish::Quiet) return SoundBoard::Stop();
+                return Speak(Reply(request, heard, speaker, head));
             }
+            Job job{heard.requests, speaker ? speaker->name : "", heard.mine};
+            if (line.empty() && orders.empty() && Runtime::Now() >= nextRequest) return Run(job);
+            if (line.size() >= kMostWaiting) return Speak("Please wait, the grill is full.");
+            line.push_back(std::move(job));
+        }
+
+        void NextJob() {
+            if (line.empty() || !orders.empty() || Runtime::Now() < nextRequest) return;
+            const Job job = std::move(line.front());
+            line.pop_front();
+            Run(job);
         }
 
         void SpawnNext() {
@@ -182,13 +367,21 @@ namespace Hamburbur::BurgerBot {
             const bool styled = order.hue >= 0 || order.size != 0.0f;
             ::Component* item = styled ? ItemMods::SpawnStyled(order.id, order.place, Quaternion(), std::max(order.hue, 0), order.hue >= 0 ? 127 : 0, order.size)
                                        : ItemMods::Spawn(order.id, order.place, Quaternion());
-            if (item) ItemMods::Hold(item);
-            else orders.clear();
+            if (!item) return orders.clear();
+            ItemMods::Hold(item);
+            auto entry = std::make_unique<Made>();
+            entry->item.Set(item);
+            entry->batch = order.batch;
+            made.push_back(std::move(entry));
+            if (made.size() > kMostKept) made.pop_front();
         }
 
         void Close() {
             Speech::Stop();
             orders.clear();
+            line.clear();
+            made.clear();
+            cameFrom.reset();
         }
     }
 
@@ -211,9 +404,11 @@ namespace Hamburbur::BurgerBot {
         if (!mod || !mod->enabled.load()) return;
         try {
             for (const Speech::Heard& heard : Speech::Take()) Handle(heard);
+            NextJob();
             SpawnNext();
         } catch (const std::exception& error) {
             orders.clear();
+            line.clear();
             Runtime::Notify(kName, error.what());
         }
     }

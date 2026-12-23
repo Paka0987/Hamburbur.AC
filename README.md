@@ -51,7 +51,14 @@ Turn on **Burger Bot** and people near you can ask it for things by voice:
 - "Burger Bot, spawn a banana" or "spawn three big red pistols"
 - "Burger Bot, spawn something random"
 - "Burger Bot, TP to me" or "TP to" and a player name. This moves only you.
-- "Burger Bot, what can you do", "tell me a joke", "be quiet"
+- "Burger Bot, spawn a banana and two red pistols, then TP to Bob" does several things at once
+- "Give Bob a pizza" or "give everyone an apple". Explosives and monsters are never sent to other players.
+- "Give me something to eat", "a random sword" or "do you have a jetpack"
+- "Where is Bob", "who is here", "what time is it", "what is two plus three", "flip a coin", "tell me a joke"
+- "What's your GitHub" or "what's your Discord" says where to get the menu and who to contact
+- "Delete that", "clean up", "go back", "be quiet"
+
+For about 14 seconds after an answer you can follow up without saying his name: "another one", "make it bigger", "two more", "same but blue". If he is not sure he asks, and you can answer "yes" or "no". Requests made while he is busy wait in line.
 
 It answers in a robot voice through your mic. The first start unpacks about 80 MB of speech files. Speech is recognized on the headset. Audio is never saved or sent anywhere.
 

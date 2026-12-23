@@ -183,6 +183,23 @@ namespace Hamburbur::RobotVoice {
             }
         }
 
+        bool SayPlural(std::vector<std::string_view>& sounds, const std::string& word) {
+            if (word.size() < 4 || word.back() != 's') return false;
+            const auto& known = Pronunciations();
+            const auto stem = [&](std::size_t cut, const char* add) { return known.find(word.substr(0, word.size() - cut) + add); };
+            auto found = stem(1, "");
+            if (found == known.end() && word.ends_with("ies")) found = stem(3, "y");
+            const bool longer = found == known.end();
+            if (longer) found = word.ends_with("es") ? stem(2, "") : known.end();
+            if (found == known.end()) return false;
+            Add(sounds, found->second);
+            const std::string_view last = sounds.back();
+            const auto among = [&](std::initializer_list<std::string_view> list) { return std::find(list.begin(), list.end(), last) != list.end(); };
+            if (among({"s", "z", "sh", "ch", "jh", "zh"})) Add(sounds, "ih z");
+            else sounds.push_back(among({"p", "t", "k", "f", "th"}) ? "s" : "z");
+            return true;
+        }
+
         std::vector<std::string_view> Sounded(const std::string& text) {
             constexpr const char* kDigits[] = {"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"};
             std::vector<std::string_view> sounds{"_"};
@@ -191,7 +208,7 @@ namespace Hamburbur::RobotVoice {
                 if (word.empty()) return;
                 const auto found = known.find(word);
                 if (found != known.end()) Add(sounds, found->second);
-                else Guess(sounds, word);
+                else if (!SayPlural(sounds, word)) Guess(sounds, word);
                 word.clear();
             };
             std::string word;

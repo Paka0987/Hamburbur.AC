@@ -7,7 +7,11 @@
 #include <vector>
 
 namespace Hamburbur::BotBrain {
-    enum class Wish { None, Listen, Item, RandomItem, Monster, ToPlayer, ToSpeaker, UnknownItem, UnknownPlayer, Hello, Help, Who, Joke, Thanks, Quiet, Confused };
+    enum class Wish {
+        None, Listen, Item, RandomItem, Monster, ToPlayer, ToSpeaker, NearestPlayer, RandomPlayer, GoBack, Clean, Cancel, AskItem, AskPlayer, Maybe, Have,
+        UnknownItem, UnknownPlayer, CantBring, Greet, WhereIs, WhoIsHere, Time, Coin, Dice, Sum, MyName, Repeat, Menu, Hello, Help, Who, Maker, GitHub, Discord, Age, HowAreYou,
+        Robot, Love, Praise, Insult, Bye, Joke, Fact, Sing, EightBall, Burger, Thanks, Okay, Quiet, Confused
+    };
 
     struct Request {
         Wish wish = Wish::None;
@@ -15,7 +19,19 @@ namespace Hamburbur::BotBrain {
         int count = 1;
         float size = 0.0f;
         int hue = -1;
+        std::string player;
     };
+
+    struct Memory {
+        double awakeUntil = 0.0;
+        double chatUntil = 0.0;
+        double guessUntil = 0.0;
+        Wish waiting = Wish::None;
+        Request last;
+        Request guess;
+    };
+
+    inline constexpr const char* kEveryone = "*";
 
     class Words {
     public:
@@ -36,15 +52,27 @@ namespace Hamburbur::BotBrain {
 
         void SetPlayers(const std::vector<std::string>& names);
         std::vector<std::string> Phrases() const;
-        Request Understand(const std::string& heard, bool awake) const;
+        std::vector<Request> Hear(const std::vector<std::string>& versions, Memory& memory, double now, std::size_t* used = nullptr) const;
 
     private:
+        enum class Level { Chat, Awake, Named };
+
+        std::string Player(const std::vector<std::string>& said, float least) const;
+        bool Named(const std::string& player, const std::string& word) const;
+        std::vector<Request> Parse(const std::string& heard, const Memory& memory, double now) const;
+        Request Question(const std::vector<std::string>& said) const;
+        Request Go(const std::vector<std::string>& rest) const;
+        Request Clause(std::vector<std::string> said, const std::string& verb, Level level, const Memory& memory) const;
+
         const Words& words;
         std::map<std::string, std::vector<std::vector<std::string>>> players;
     };
 
     std::vector<std::string> Split(const std::string& text);
     std::string Number(int value);
+    std::string Plural(const std::string& name);
+    std::vector<std::string> Choices(const std::string& kind);
+    bool Harmful(const std::string& id);
     std::string SpokenItem(const std::string& id);
     std::string SpokenMonster(const std::string& controller);
 }

@@ -35,7 +35,7 @@ namespace Hamburbur::Speech {
         constexpr std::size_t kBlock = kRate / 50;
         constexpr float kLoud = 330.0f;
         constexpr double kHang = 0.7;
-        constexpr double kAwake = 8.0;
+        constexpr int kVersions = 4;
         constexpr double kForget = 60.0;
         constexpr int kMostSpeakers = 3;
         constexpr const char* kTag = "Hamburbur";
@@ -52,6 +52,7 @@ namespace Hamburbur::Speech {
             const char* (*finish)(void*) = nullptr;
             void (*destroy)(void*) = nullptr;
             void (*setLog)(int) = nullptr;
+            void (*setVersions)(void*, int) = nullptr;
         };
 
         struct Stream {
@@ -70,7 +71,7 @@ namespace Hamburbur::Speech {
             int version = -1;
             bool talking = false;
             double lastLoud = 0.0;
-            double awakeUntil = 0.0;
+            BotBrain::Memory memory;
             std::vector<std::int16_t> before;
         };
 
@@ -225,7 +226,7 @@ namespace Hamburbur::Speech {
             };
             if (!find(vosk.loadModel, "vosk_model_new") || !find(vosk.freeModel, "vosk_model_free") || !find(vosk.create, "vosk_recognizer_new_grm") ||
                 !find(vosk.accept, "vosk_recognizer_accept_waveform_s") || !find(vosk.result, "vosk_recognizer_result") ||
-                !find(vosk.finish, "vosk_recognizer_final_result") || !find(vosk.destroy, "vosk_recognizer_free") || !find(vosk.setLog, "vosk_set_log_level")) return false;
+                !find(vosk.finish, "vosk_recognizer_final_result") || !find(vosk.destroy, "vosk_recognizer_free") || !find(vosk.setLog, "vosk_set_log_level") || !find(vosk.setVersions, "vosk_recognizer_set_max_alternatives")) return false;
             vosk.library = library;
             vosk.setLog(-1);
             return true;
@@ -234,14 +235,18 @@ namespace Hamburbur::Speech {
         void Answer(const char* json, const BotBrain::Brain& brain, Listener& listener, const std::shared_ptr<Game::Pin>& source, bool mine) {
             const auto parsed = nlohmann::json::parse(json ? json : "", nullptr, false);
             if (!parsed.is_object()) return;
-            const std::string text = parsed.value("text", "");
-            if (text.empty()) return;
-            const double now = Runtime::Now();
-            BotBrain::Request request = brain.Understand(text, now < listener.awakeUntil);
-            if (request.wish == BotBrain::Wish::None) return;
-            listener.awakeUntil = request.wish == BotBrain::Wish::Listen ? now + kAwake : 0.0;
+            std::vector<std::string> versions;
+            if (const auto list = parsed.find("alternatives"); list != parsed.end() && list->is_array()) {
+                for (const auto& entry : *list) versions.push_back(entry.value("text", ""));
+            } else {
+                versions.push_back(parsed.value("text", ""));
+            }
+            if (versions.empty() || versions.front().empty()) return;
+            std::size_t used = 0;
+            std::vector<BotBrain::Request> requests = brain.Hear(versions, listener.memory, Runtime::Now(), &used);
+            if (requests.empty()) return;
             std::scoped_lock guard(lock);
-            if (heard.size() < 8) heard.push_back({std::move(request), text, source, mine});
+            if (heard.size() < 8) heard.push_back({std::move(requests), versions[used], source, mine});
         }
 
         void Listen(const Vosk& vosk, void* model, const BotBrain::Words& words) {
@@ -303,6 +308,7 @@ namespace Hamburbur::Speech {
                             drop(listener);
                             listener.recognizer = vosk.create(model, static_cast<float>(kRate), grammar.c_str());
                             listener.version = version;
+                            if (listener.recognizer) vosk.setVersions(listener.recognizer, kVersions);
                         }
                         if (!listener.recognizer) continue;
                         listener.talking = true;

@@ -57,6 +57,7 @@ add_library(HamburburAC SHARED
         src/Mods/AirStrike.cpp
         src/Mods/BlackHole.cpp
         src/Mods/BotBrain.cpp
+        src/Mods/BotTalk.cpp
         src/Mods/Builder.cpp
         src/Mods/BurgerBot.cpp
         src/Mods/Domain.cpp
