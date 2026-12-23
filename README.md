@@ -91,7 +91,7 @@ Player names that are not normal words are matched by how they sound, so some na
 
 You need a rooted Quest and Animal Company installed.
 
-1. Install `HamburburLauncher.apk` on the headset and open it. It is under Unknown Sources.
+1. Download `HamburburLauncher.apk` from the [newest release](https://github.com/Paka0987/Hamburbur.AC/releases/latest), install it on the headset and open it. It is under Unknown Sources.
 2. Allow **Hamburbur.AC** in your root app, then press **Refresh**.
 3. Press **Patch**. The launcher finds Animal Company, downloads the newest `libHamburburAC.so` from the releases of this repository, checks it and puts it in the game.
 4. Press **Play**, then open the menu with **Y**.
@@ -124,11 +124,11 @@ The launcher has its own script. It needs a JDK (17 or newer), the Android SDK w
 .\launcher\build.ps1 -Sdk 'C:\path\to\Android\Sdk'
 ```
 
-The result is `launcher\HamburburLauncher.apk`. The first build makes a signing key at `launcher\launcher.jks`. Keep that file and never upload it: updates only install over an older launcher when they use the same key.
+The result is `launcher\HamburburLauncher.apk`, which releases attach as it is, so commit it after changing the launcher. The first build makes a signing key at `launcher\launcher.jks`. Keep that file and never upload it: updates only install over an older launcher when they use the same key.
 
 ### Releases
 
-Every push to `main` that changes the menu builds it on GitHub and posts a new release, named after the first line of the commit message. See `.github/workflows/release.yml`. To build one by hand, open **Actions > Release > Run workflow**.
+Every push to `main` that changes the menu builds it on GitHub and posts a new release with `libHamburburAC.so` and `HamburburLauncher.apk`, named after the first line of the commit message. See `.github/workflows/release.yml`. To build one by hand, open **Actions > Release > Run workflow**.
 
 If you post a release yourself, its file must be named exactly `libHamburburAC.so`, or the launcher skips it.
 

@@ -2,5 +2,6 @@
 *.pack binary
 *.png binary
 *.mp3 binary
+*.apk binary
 *.sh text eol=lf
 *.ps1 text eol=crlf
