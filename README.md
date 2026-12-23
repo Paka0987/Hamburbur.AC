@@ -126,7 +126,11 @@ The launcher has its own script. It needs a JDK (17 or newer), the Android SDK w
 
 The result is `launcher\HamburburLauncher.apk`. The first build makes a signing key at `launcher\launcher.jks`. Keep that file and never upload it: updates only install over an older launcher when they use the same key.
 
-A release needs a file named exactly `libHamburburAC.so`, or the launcher skips it.
+### Releases
+
+Every push to `main` that changes the menu builds it on GitHub and posts a new release, named after the first line of the commit message. See `.github/workflows/release.yml`. To build one by hand, open **Actions > Release > Run workflow**.
+
+If you post a release yourself, its file must be named exactly `libHamburburAC.so`, or the launcher skips it.
 
 ## Files on the headset
 
