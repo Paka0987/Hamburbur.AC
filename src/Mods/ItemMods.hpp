@@ -3,9 +3,18 @@
 #include "Game.hpp"
 
 #include <functional>
+#include <optional>
 #include <string>
 
 namespace Hamburbur::ItemMods {
+    struct Style {
+        std::string id;
+        int hue = 0;
+        int strength = 0;
+        float size = 0.0f;
+    };
+
+    std::optional<Style> Describe(::Component* held);
     float SpawnDelay();
     void SpawnMany(float spacing, const std::function<::Component*(Game::Vector3)>& spawn, bool projectiles = false);
     void Hold(::Component* object);

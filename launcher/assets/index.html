@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hamburbur.AC</title>
+<style>
+:root {
+    --ground: #1a1310;
+    --tray: #261c17;
+    --line: #46352b;
+    --text: #fff1d6;
+    --quiet: #c4ab93;
+    --bun: #eba54b;
+    --lettuce: #76c04e;
+    --cheese: #ffc93c;
+    --patty: #7a4229;
+    --tomato: #ff7a63;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+    background: var(--ground);
+    color: var(--text);
+    font: 500 17px/1.4 sans-serif;
+    overflow: hidden;
+    user-select: none;
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+}
+main {
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 40px;
+    padding: 36px 44px;
+}
+.stage { display: grid; place-items: center; min-height: 0; transition: transform .55s cubic-bezier(.2, .8, .2, 1); }
+.stage svg { width: 100%; max-width: 430px; max-height: 100%; overflow: visible; }
+.layer { transition: transform .45s cubic-bezier(.3, 1.5, .5, 1), opacity .25s; }
+.layer .solid { transition: opacity .25s; }
+.layer .ghost { fill: none; stroke: var(--line); stroke-width: 2.5; stroke-dasharray: 7 7; opacity: 0; transition: opacity .25s; }
+.layer.off { transform: translateY(var(--lift)); }
+.layer.off .solid { opacity: 0; }
+.layer.off .ghost { opacity: 1; }
+.panel { display: flex; flex-direction: column; gap: 20px; min-height: 0; transition: opacity .4s .1s; }
+h1 { font-weight: 900; font-size: 42px; line-height: 1; letter-spacing: -.02em; }
+.checks { list-style: none; padding: 0; border-top: 1px solid var(--line); }
+.checks li {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr);
+    gap: 0 18px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--line);
+}
+.checks i { grid-row: 1 / 3; border-radius: 6px; background: var(--line); transition: background .25s; }
+.checks .ok i { background: var(--layer); }
+.checks .bad i { background: var(--tomato); }
+.checks b { font-weight: 700; }
+.checks span { color: var(--quiet); font-size: 15px; overflow-wrap: anywhere; }
+.checks .bad span { color: var(--tomato); }
+.checks .wait i { animation: wait 1s ease-in-out infinite alternate; }
+@keyframes wait { to { background: var(--quiet); } }
+.log {
+    flex: 1;
+    min-height: 44px;
+    overflow-y: auto;
+    color: var(--quiet);
+    font-size: 15px;
+    user-select: text;
+}
+.log::-webkit-scrollbar { width: 8px; }
+.log::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--line); }
+.log p:last-child { color: var(--text); }
+.bar { height: 8px; border-radius: 4px; background: var(--tray); overflow: hidden; visibility: hidden; }
+.bar.on { visibility: visible; }
+.bar div { height: 100%; width: 0; border-radius: 4px; background: var(--cheese); }
+.actions { display: flex; gap: 12px; }
+button {
+    min-height: 60px;
+    padding: 0 22px;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    background: var(--tray);
+    color: var(--text);
+    font: 700 18px sans-serif;
+    white-space: nowrap;
+    transition: background .15s, border-color .15s, transform .1s;
+}
+button:hover { border-color: var(--quiet); }
+button:active { transform: scale(.97); }
+button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+button:disabled { opacity: .4; transform: none; }
+#patch { flex: 1; border-color: var(--cheese); background: var(--cheese); color: #2a1a08; font-weight: 900; font-size: 22px; }
+#patch:hover { background: #ffd970; border-color: #ffd970; }
+[hidden] { display: none; }
+.intro .stage { transform: translateX(var(--middle, 0px)) scale(1.12); }
+.intro .panel { opacity: 0; pointer-events: none; }
+.intro .layer { animation: drop .42s cubic-bezier(.3, 1.4, .5, 1) backwards; animation-delay: calc(var(--turn) * .17s); }
+@keyframes drop { from { transform: translateY(-420px); opacity: 0; } }
+@media (max-width: 720px) {
+    main { grid-template-columns: minmax(0, 1fr); grid-template-rows: 20vh minmax(0, 1fr); gap: 14px; padding: 20px; }
+    .stage svg { width: auto; height: 20vh; }
+    .intro .stage { transform: translateY(34vh) scale(1.6); }
+    .panel { gap: 12px; }
+    h1 { font-size: 32px; }
+    .checks li { padding: 9px 0; }
+    .actions { gap: 8px; }
+    button { padding: 0 13px; font-size: 16px; }
+    #patch { font-size: 19px; }
+}
+@media (max-height: 560px) {
+    main { padding: 20px 32px; }
+    .panel { gap: 12px; }
+    h1 { font-size: 32px; }
+    .checks li { padding: 8px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, .intro .layer { animation: none; transition: none; }
+}
+</style>
+</head>
+<body class="intro">
+<main>
+    <div class="stage" aria-hidden="true">
+        <svg viewBox="0 0 400 340">
+            <g class="layer" style="--turn:0;--lift:0px">
+                <path class="solid" fill="#eba54b" d="M50 268H350V280C350 312 326 326 296 326H104C74 326 50 312 50 280Z"/>
+                <path class="solid" fill="#d18a35" d="M56 300C64 318 82 326 104 326H296C318 326 336 318 344 300C332 308 318 311 296 311H104C82 311 68 308 56 300Z"/>
+            </g>
+            <g class="layer" id="layer-root" style="--turn:1;--lift:-4px">
+                <path class="solid" fill="#7a4229" d="M68 214H332A24 24 0 0 1 332 262H68A24 24 0 0 1 68 214Z"/>
+                <path class="solid" fill="#5f311d" d="M46 246C51 256 58 262 68 262H332C342 262 349 256 354 246C346 250 340 251 332 251H68C60 251 54 250 46 246Z"/>
+                <path class="ghost" d="M68 214H332A24 24 0 0 1 332 262H68A24 24 0 0 1 68 214Z"/>
+            </g>
+            <g class="layer" id="layer-game" style="--turn:2;--lift:-12px">
+                <path class="solid" fill="#ffc93c" d="M44 194H356L304 208L262 246L214 208H44Z"/>
+                <path class="ghost" d="M44 194H356L304 208L262 246L214 208H44Z"/>
+            </g>
+            <g class="layer" id="layer-menu" style="--turn:3;--lift:-20px">
+                <path class="solid" fill="#76c04e" d="M36 160H364V176Q343 206 322 180Q301 206 281 180Q260 206 240 180Q220 206 200 180Q180 206 160 180Q140 206 119 180Q99 206 78 180Q57 206 36 176Z"/>
+                <path class="ghost" d="M36 160H364V176Q343 206 322 180Q301 206 281 180Q260 206 240 180Q220 206 200 180Q180 206 160 180Q140 206 119 180Q99 206 78 180Q57 206 36 176Z"/>
+            </g>
+            <g class="layer" id="layer-patched" style="--turn:4;--lift:-34px">
+                <path class="solid" fill="#eba54b" d="M48 154C48 70 118 26 200 26S352 70 352 154Z"/>
+                <path class="solid" fill="#f7c074" d="M92 96C108 66 142 48 182 44C150 58 126 76 112 104C106 114 86 108 92 96Z"/>
+                <g class="solid" fill="#fff1d6">
+                    <ellipse cx="214" cy="62" rx="10" ry="5.500" transform="rotate(12 214 62)"/>
+                    <ellipse cx="262" cy="84" rx="10" ry="5.500" transform="rotate(38 262 84)"/>
+                    <ellipse cx="178" cy="92" rx="10" ry="5.500" transform="rotate(-18 178 92)"/>
+                    <ellipse cx="228" cy="108" rx="10" ry="5.500" transform="rotate(-8 228 108)"/>
+                    <ellipse cx="296" cy="122" rx="10" ry="5.500" transform="rotate(48 296 122)"/>
+                    <ellipse cx="140" cy="126" rx="10" ry="5.500" transform="rotate(-34 140 126)"/>
+                </g>
+                <path class="ghost" d="M48 154C48 70 118 26 200 26S352 70 352 154Z"/>
+            </g>
+        </svg>
+    </div>
+    <section class="panel">
+        <h1>Hamburbur.AC</h1>
+        <ul class="checks">
+            <li id="root" class="wait" style="--layer:#a8623f"><i></i><b>Superuser</b><span>Checking</span></li>
+            <li id="game" class="wait" style="--layer:var(--cheese)"><i></i><b>Animal Company</b><span>Checking</span></li>
+            <li id="menu" class="wait" style="--layer:var(--lettuce)"><i></i><b>Newest menu on GitHub</b><span>Checking</span></li>
+        </ul>
+        <div class="log" id="log" role="log"></div>
+        <div class="bar" id="bar"><div></div></div>
+        <div class="actions">
+            <button id="refresh">Refresh</button>
+            <button id="unpatch" hidden>Unpatch</button>
+            <button id="patch" disabled>Patch</button>
+            <button id="play" hidden>Play</button>
+        </div>
+    </section>
+</main>
+<script>
+const find = id => document.getElementById(id);
+const intro = 1500;
+
+function check(id, part) {
+    const row = find(id);
+    row.className = part.state;
+    row.querySelector('span').textContent = part.text;
+}
+
+let latest = null;
+
+function layers() {
+    if (!latest || document.body.classList.contains('intro')) return;
+    for (const id of ['root', 'game', 'menu']) find('layer-' + id).classList.toggle('off', latest[id].state !== 'ok');
+    find('layer-patched').classList.toggle('off', !latest.patched);
+}
+
+function show(state) {
+    latest = state;
+    check('root', state.root);
+    check('game', state.game);
+    const menu = { ...state.menu };
+    if (menu.state === 'ok' && state.patched) menu.text += state.newest ? '. You have this one' : '. You have an older one, press Update';
+    check('menu', menu);
+    const ready = ['root', 'game', 'menu'].every(id => state[id].state === 'ok');
+    find('patch').textContent = state.patched ? (state.newest ? 'Patch' : 'Update') : 'Patch';
+    find('patch').disabled = state.busy || !ready;
+    find('refresh').disabled = state.busy;
+    find('unpatch').disabled = state.busy;
+    find('play').disabled = state.busy;
+    find('unpatch').hidden = !state.patched;
+    find('play').hidden = !state.patched;
+    find('bar').classList.toggle('on', state.percent >= 0);
+    find('bar').firstElementChild.style.width = Math.max(state.percent, 0) + '%';
+    const log = find('log');
+    log.replaceChildren(...state.log.map(line => {
+        const row = document.createElement('p');
+        row.textContent = line;
+        return row;
+    }));
+    log.scrollTop = log.scrollHeight;
+    layers();
+}
+
+for (const id of ['refresh', 'patch', 'unpatch', 'play']) find(id).onclick = () => window.Native?.[id]();
+
+const stage = document.querySelector('.stage');
+const middle = document.body.clientWidth / 2 - stage.offsetLeft - stage.offsetWidth / 2;
+document.documentElement.style.setProperty('--middle', middle + 'px');
+
+addEventListener('load', () => {
+    window.Native?.ready();
+    setTimeout(() => {
+        document.body.classList.remove('intro');
+        layers();
+    }, intro);
+});
+</script>
+</body>
+</html>

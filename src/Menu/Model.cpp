@@ -22,6 +22,16 @@ namespace Hamburbur::Scene {
         return v + twist * q.w + Vector3::Cross(axis, twist);
     }
 
+    Grip Grip::Between(const Pose& seen, const Pose& tracked) {
+        constexpr float kSame = 0.999999f;
+        Grip grip;
+        const Quaternion turn = Quaternion(-seen.rotation.x, -seen.rotation.y, -seen.rotation.z, seen.rotation.w) * tracked.rotation;
+        if (std::fabs(turn.w) < kSame) grip.turn = turn;
+        const float size = seen.scale > 0.0001f ? tracked.scale / seen.scale : 1.0f;
+        if (std::fabs(size - 1.0f) > 0.01f) grip.size = size;
+        return grip;
+    }
+
     Quaternion Look(Vector3 forward) {
         constexpr float kDegrees = 180.0f / 3.14159265f;
         const float flat = std::sqrt(forward.x * forward.x + forward.z * forward.z);

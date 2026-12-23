@@ -172,6 +172,14 @@ namespace Hamburbur {
         extern Setting& playerSize;
         extern Setting& timeScale;
         extern Setting& dashStrength;
+        extern Setting& walkSpeed;
+        extern Setting& jumpStrength;
+        extern Setting& airJumps;
+        extern Setting& glideSpeed;
+        extern Setting& glideSpan;
+
+        extern Setting& homeTarget;
+        extern Setting& rewindSpeed;
 
         extern Setting& platformShape;
         extern Setting& platformSize;
@@ -191,6 +199,16 @@ namespace Hamburbur {
         extern Setting& espWidth;
         extern Setting& espRainbow;
         extern Setting& espRange;
+        extern Setting& nightBrightness;
+        extern Setting& lampBrightness;
+        extern Setting& viewDistance;
+
+        extern Setting& alarmRange;
+        extern Setting& shieldRange;
+        extern Setting& lootNameRange;
+        extern Setting& radarRange;
+        extern Setting& lootRange;
+        extern Setting& quickButton;
 
         extern Setting& item;
         extern Setting& mob;

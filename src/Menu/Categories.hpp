@@ -9,6 +9,7 @@ namespace Hamburbur::Category {
     inline constexpr const char* kClimbing = "Climbing";
 
     inline constexpr const char* kTeleport = "Teleport";
+    inline constexpr const char* kWaypoints = "Waypoints";
     inline constexpr const char* kPlaces = "Places";
     inline constexpr const char* kPlayers = "Players";
 
@@ -17,6 +18,7 @@ namespace Hamburbur::Category {
 
     inline constexpr const char* kItems = "Items";
     inline constexpr const char* kItemList = "Item List";
+    inline constexpr const char* kKit = "Item Kit";
     inline constexpr const char* kSpawnItems = "Spawn Items";
     inline constexpr const char* kEditItems = "Edit Items";
     inline constexpr const char* kBuilder = "Builder";
@@ -50,12 +52,14 @@ namespace Hamburbur::Category {
             {kSpeed, kMovement},
             {kClimbing, kMovement},
             {kTeleport, kTop},
+            {kWaypoints, kTeleport},
             {kPlaces, kTeleport},
             {kPlayers, kTeleport},
             {kSelf, kTop},
             {kVisual, kTop},
             {kItems, kTop},
             {kItemList, kItems},
+            {kKit, kItems},
             {kSpawnItems, kItems},
             {kEditItems, kItems},
             {kBuilder, kItems},

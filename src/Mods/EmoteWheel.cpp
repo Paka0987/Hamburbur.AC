@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace Hamburbur {
     using Scene::Quaternion;
@@ -92,7 +93,7 @@ namespace Hamburbur {
         }
     }
 
-    EmoteWheel::EmoteWheel(const std::array<float, 3>& colour) : holder(false) {
+    EmoteWheel::EmoteWheel(const std::array<float, 3>& colour, std::string nothing) : holder(false), nothing(std::move(nothing)) {
         auto theme = Pack::LoadTheme(Pack::NameFor(Options::theme.Text()));
         theme->ramps.clear();
         theme->extras.clear();
@@ -135,6 +136,6 @@ namespace Hamburbur {
 
     void EmoteWheel::Select(int slot) {
         for (int i = 0; i < kSlots; ++i) model->SetShown(marks[i], i == slot);
-        model->SetText(middle, slot < 0 ? "Stop" : names[slot]);
+        model->SetText(middle, slot < 0 ? nothing : names[slot]);
     }
 }

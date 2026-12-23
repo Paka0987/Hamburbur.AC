@@ -1,4 +1,6 @@
 * text=auto
 *.pack binary
 *.png binary
+*.mp3 binary
+*.sh text eol=lf
 *.ps1 text eol=crlf

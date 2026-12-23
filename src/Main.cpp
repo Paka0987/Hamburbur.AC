@@ -6,6 +6,9 @@
 #include "Core.hpp"
 #include "Game.hpp"
 #include "HandMenu.hpp"
+#include "Kits.hpp"
+#include "Labels.hpp"
+#include "Loot.hpp"
 #include "MenuState.hpp"
 #include "Mods.hpp"
 #include "AirStrike.hpp"
@@ -17,8 +20,11 @@
 #include "HollowPurple.hpp"
 #include "ItemMods.hpp"
 #include "Monsters.hpp"
+#include "NameList.hpp"
+#include "QuickWheel.hpp"
 #include "Protection.hpp"
 #include "SpawnGuard.hpp"
+#include "Travel.hpp"
 #include "Weapons.hpp"
 #include "Sound.hpp"
 #include "Speech.hpp"
@@ -133,7 +139,9 @@ namespace {
             Runtime::Notify("Hamburbur.AC", "Loaded, open with " + Options::menuButton.Text());
             Runtime::Notify("Credits", "Port by Silly, mods by Rain.lol, Hamburbur by ZlothY");
         }
+        Travel::Tick();
         Emotes::Tick(handButtons.menu, newFrame);
+        if (newFrame) QuickWheel::Tick();
         Runtime::Tick();
         HollowPurple::Tick();
         ItemMods::Tick();
@@ -144,10 +152,14 @@ namespace {
         BlackHole::Tick();
         AirStrike::Tick();
         BurgerBot::Tick();
+        Loot::Tick();
+        Kits::Tick();
+        Labels::Tick();
         const double menuStart = Runtime::Now();
         if (newFrame) {
             TickHandMenu();
             Mods::UpdatePlayers();
+            NameList::Tick();
         }
         ReportCost(start, inputEnd, menuStart, newFrame);
     }

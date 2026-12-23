@@ -47,9 +47,11 @@ add_library(HamburburAC SHARED
         src/Game/Frozen.cpp
         src/Game/Game.cpp
         src/Game/Gun.cpp
+        src/Game/NameList.cpp
         src/Game/SpawnGuard.cpp
         src/Game/XRInput.cpp
         src/Menu/HandMenu.cpp
+        src/Menu/Labels.cpp
         src/Menu/Model.cpp
         src/Menu/Pack.cpp
         src/Menu/Pages.cpp
@@ -65,15 +67,23 @@ add_library(HamburburAC SHARED
         src/Mods/Emotes.cpp
         src/Mods/HollowPurple.cpp
         src/Mods/ItemMods.cpp
+        src/Mods/Kits.cpp
+        src/Mods/Loot.cpp
         src/Mods/MenuUsers.cpp
         src/Mods/Mods.cpp
         src/Mods/Monsters.cpp
+        src/Mods/Movement.cpp
         src/Mods/Prefabs.cpp
         src/Mods/Projectiles.cpp
         src/Mods/Protection.cpp
+        src/Mods/QuickWheel.cpp
         src/Mods/RobotVoice.cpp
         src/Mods/Sound.cpp
         src/Mods/Speech.cpp
+        src/Mods/Survival.cpp
+        src/Mods/Tags.cpp
+        src/Mods/Travel.cpp
+        src/Mods/Vision.cpp
         src/Mods/Weapons.cpp
         src/Overlay/XrHands.cpp
         src/Overlay/XrHook.cpp

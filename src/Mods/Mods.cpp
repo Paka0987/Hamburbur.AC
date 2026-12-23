@@ -11,12 +11,21 @@
 #include "Gun.hpp"
 #include "HollowPurple.hpp"
 #include "ItemMods.hpp"
+#include "Kits.hpp"
 #include "LinePool.hpp"
+#include "Loot.hpp"
 #include "MenuUsers.hpp"
 #include "Monsters.hpp"
+#include "Motion.hpp"
+#include "Movement.hpp"
 #include "Prefabs.hpp"
 #include "Projectiles.hpp"
 #include "Protection.hpp"
+#include "QuickWheel.hpp"
+#include "Survival.hpp"
+#include "Tags.hpp"
+#include "Travel.hpp"
+#include "Vision.hpp"
 #include "Weapons.hpp"
 
 #include <algorithm>
@@ -28,21 +37,7 @@ namespace Hamburbur::Mods {
     using namespace Game;
 
     namespace {
-        const Vector3 kUp(0.0f, 1.0f, 0.0f);
         constexpr float kSpawnRate = -2.0f;
-
-        Vector3 Flat(Vector3 value) {
-            value.y = 0.0f;
-            return value.sqrMagnitude() > 0.0001f ? Vector3::Normalize(value) : Vector3(0.0f, 0.0f, 0.0f);
-        }
-
-        void AddVelocity(Vector3 change) {
-            ::Rigidbody* body = player->Rigid();
-            body->SetVelocity(body->GetVelocity() + change);
-        }
-
-        bool Grip(bool left) { return left ? input.now.leftGrip : input.now.rightGrip; }
-        ::Transform* Hand(bool left) { return left ? player->LeftHand() : player->RightHand(); }
 
         struct ScaledFields {
             std::vector<const char*> names;
@@ -480,8 +475,7 @@ namespace Hamburbur::Mods {
         }
 
         void KillMonsters() {
-            static BNM::Method<void> method = MobType().GetMethod("RPC_Hit", {"damage", "point"});
-            for (::Component* mob : Mobs()) method[mob](999999, mob->GetTransform()->GetPosition());
+            for (::Component* mob : Mobs()) HitMonster(mob);
         }
 
         LinePool playerTracers;
@@ -527,6 +521,17 @@ namespace Hamburbur::Mods {
         }
 
         double nextList = 0.0;
+    }
+
+    std::vector<::Component*> Creatures() { return Mobs(); }
+
+    std::vector<NetPlayer*> OtherPlayers() { return Others(); }
+
+    bool NoclipActive() { return noclipActive; }
+
+    void HitMonster(::Component* mob) {
+        static BNM::Method<void> method = MobType().GetMethod("RPC_Hit", {"damage", "point"});
+        method[mob](999999, mob->GetTransform()->GetPosition());
     }
 
     void Register() {
@@ -590,6 +595,14 @@ namespace Hamburbur::Mods {
         AddToggle(Category::kFun, "Hand Effects", "Hold right grip to play the picked effect", HandEffects);
         AddToggle(Category::kFun, "Sound Button", "Press X to play a sound", SoundButton, {}, {}, {"Dash"});
 
+        Movement::Register();
+        Travel::Register();
+        Survival::Register();
+        Vision::Register();
+        Tags::Register();
+        QuickWheel::Register();
+        Loot::Register();
+        Kits::Register();
         Prefabs::Register();
         Weapons::Register();
         Protection::Register();

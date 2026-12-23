@@ -9,3 +9,6 @@
 *.log
 .DS_Store
 Thumbs.db
+/launcher/build/
+/launcher/*.apk
+*.jks

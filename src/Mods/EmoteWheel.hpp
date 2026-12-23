@@ -11,7 +11,7 @@ namespace Hamburbur {
     public:
         static constexpr int kSlots = 8;
 
-        explicit EmoteWheel(const std::array<float, 3>& colour);
+        explicit EmoteWheel(const std::array<float, 3>& colour, std::string nothing = "Stop");
 
         bool Alive() const { return holder.Alive() && model->Alive(); }
         void SetActive(bool active) { holder.SetActive(active); }
@@ -25,6 +25,7 @@ namespace Hamburbur {
         std::array<int, kSlots> marks{};
         std::array<int, kSlots> labels{};
         std::array<std::string, kSlots> names;
+        std::string nothing;
         int title = -1;
         int middle = -1;
     };

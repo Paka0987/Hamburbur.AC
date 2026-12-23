@@ -91,6 +91,8 @@ namespace Hamburbur::Game {
         now.rightGrip = rawRightGrip > 0.5f;
         now.leftTrigger = !blockTriggers && rawLeftTrigger > 0.5f;
         now.rightTrigger = !blockTriggers && rawRightTrigger > 0.5f;
+        now.leftStick = XRInput::GetBoolFeature(BoolFeature::Primary2DAxisClick, Controller::CLeft);
+        now.rightStick = XRInput::GetBoolFeature(BoolFeature::Primary2DAxisClick, Controller::CRight);
         const auto left = XRInput::GetVector2Feature(Vector2Feature::Primary2DAxis, Controller::CLeft);
         const auto right = XRInput::GetVector2Feature(Vector2Feature::Primary2DAxis, Controller::CRight);
         leftX = left.x;

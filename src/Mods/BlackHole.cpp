@@ -2,6 +2,7 @@
 #include "Categories.hpp"
 #include "Core.hpp"
 #include "Game.hpp"
+#include "Loot.hpp"
 #include "Prefabs.hpp"
 
 #include <algorithm>
@@ -9,7 +10,6 @@
 #include <exception>
 #include <list>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace Hamburbur::BlackHole {
@@ -45,22 +45,6 @@ namespace Hamburbur::BlackHole {
         double changed = 0.0;
         int turnToCheck = 0;
 
-        BNM::Class ItemType() {
-            static const BNM::Class type = Find("GrabbableObject");
-            return type;
-        }
-
-        bool Attached(::Component* item) {
-            static BNM::Method<bool> attached = ItemType().GetMethod("get_isAttached", 0);
-            static BNM::Method<bool> stuck = ItemType().GetMethod("get_isStuck", 0);
-            return attached[item]() || (stuck.IsValid() && stuck[item]());
-        }
-
-        bool Fixed(::Component* item) {
-            static BNM::Method<bool> fixed = ItemType().GetMethod("get_defaultIsKinematic", 0);
-            return fixed.IsValid() && fixed[item]();
-        }
-
         void Release(Caught& entry) {
             ::Rigidbody* body = entry.body.Get();
             if (body && entry.mine) body->SetUseGravity(entry.gravity);
@@ -77,17 +61,8 @@ namespace Hamburbur::BlackHole {
         }
 
         void Collect() {
-            std::vector<std::pair<float, ::Component*>> near;
-            for (UnityObject* object : Objects(ItemType())) {
-                auto* item = reinterpret_cast<::Component*>(object);
-                if (!item || !item->Alive()) continue;
-                const float distance = Vector3::Distance(item->GetTransform()->GetPosition(), centre);
-                if (distance <= Options::holeRadius.Float()) near.emplace_back(distance, item);
-            }
-            std::sort(near.begin(), near.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
-            for (const auto& [distance, item] : near) {
+            for (::Component* item : Loot::Loose(centre, Options::holeRadius.Float())) {
                 if (static_cast<int>(caught.size()) >= Options::holeCount.Int()) break;
-                if (Attached(item) || Fixed(item)) continue;
                 auto* body = reinterpret_cast<::Rigidbody*>(item->GetComponentInChildren(::Rigidbody::GetType(), true));
                 if (!body || !body->Alive()) continue;
                 const bool mine = Prefabs::Mine(item);
@@ -152,7 +127,7 @@ namespace Hamburbur::BlackHole {
                 ::Component* item = entry->item.Get();
                 ::Rigidbody* body = entry->body.Get();
                 const bool check = index++ % kStride == turnToCheck;
-                if (!item || !body || (check && Attached(item))) {
+                if (!item || !body || (check && Loot::Attached(item))) {
                     Release(*entry);
                     entry = caught.erase(entry);
                     continue;
@@ -168,7 +143,7 @@ namespace Hamburbur::BlackHole {
             for (Caught& entry : caught) {
                 ::Component* item = entry.item.Get();
                 ::Rigidbody* body = entry.body.Get();
-                if (!item || !body || !entry.mine || Attached(item)) continue;
+                if (!item || !body || !entry.mine || Loot::Attached(item)) continue;
                 const float angle = static_cast<float>(index++) * 2.4f;
                 const Vector3 outward = Vector3::Normalize(Vector3(std::cos(angle), 0.35f, std::sin(angle)));
                 body->SetVelocity(outward * Options::holeBlast.Float());

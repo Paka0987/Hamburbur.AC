@@ -22,12 +22,12 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 | --- | --- |
 | Settings | Themes, menu, color, animation, sound, notifications, laser panel, mod settings and presets |
 | Enabled Mods / Favorite Mods | Quick access to what you use |
-| Movement | Flying, Speed, Climbing, Noclip, Gravity Modifier |
-| Teleport | Places, Players, Teleport Gun, Fly Towards Gun, Ender Pearl |
-| Yourself | Size, arm length, money, RPC Blocker |
-| Visual | Tracers and boxes |
-| Items | Item List, Spawn Items, Edit Items, Builder, Item Domain, Item Black Hole, Item Finder |
-| Monsters | Monster List and monster spawning |
+| Movement | Flying, Speed, Climbing, Stick Walk, Jump Button, Glider, Soft Landing, Noclip, Gravity Modifier |
+| Teleport | Waypoints, Places, Players, Go Back, Unstuck, Home Trip, Rewind, Void Rescue, Teleport Gun, Fly Towards Gun, Ender Pearl |
+| Yourself | Quick Wheel, size, arm length, money, RPC Blocker |
+| Visual | Tracers and boxes, Player Names, Monster Names, Loot Names, Wrist Info, Radar, Night Vision, Head Lamp, Breadcrumb Trail, Performance Mode |
+| Items | Recall Item, Item Kit, Send Nearby Loot, Auto Send Loot, Gather Loot, Loot Gun, Item List, Spawn Items, Edit Items, Builder, Item Domain, Item Black Hole, Item Finder |
+| Monsters | Monster List and monster spawning, Monster Alarm, Monster Shield, Freeze Monsters |
 | Prefabs | Prefab List, spawning and deleting |
 | Weapons | Held Weapons (ammo, fire rate, recoil) and Projectiles (Projectile Gun, Air Strike) |
 | Fun | Hollow Purple, effects, sounds |
@@ -42,7 +42,29 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 - Touch a button with your other hand to press it.
 - Hold the grip on the menu hand while touching a mod to add it to Favorite Mods.
 - A name ending in `>` opens another page. The return button goes back one page.
+- **Quick Wheel** (in Yourself): hold the left stick in, point at a favorite mod and let go to switch it. Let go in the middle to cancel. The button can be changed in Settings > Mod Settings.
 - Mods marked `(N/A)` were not found in your game version.
+
+## Getting around
+
+- **Waypoints**: save up to 20 spots in Teleport > Waypoints and teleport to them later. **Show Waypoints** draws a tall beam with its name at each one.
+- **Home Trip**: click the right stick to go to the selling machine, click it again to return to where you were. Teleport Settings can change the place to the stash, the spawn or your own saved home.
+- **Go Back** undoes your last teleport or death. Press it again to go further back.
+- **Rewind**: hold the left stick in to fly back the way you came, up to your last teleport.
+- **Climb Anywhere**: hold a grip on any wall and pull yourself along.
+- **Glider**: stretch both arms out while falling. Look down to dive.
+- **Breadcrumb Trail** draws your path so you can find the way out of a cave.
+
+## Looting
+
+- **Loot Names** shows what the loose items around you are, through walls.
+- **Send Nearby Loot** moves loose items around you to your Home Trip place, which is the selling machine unless you change it. **Gather Loot** piles them up in front of you, up to 40 at a time.
+- **Auto Send Loot** keeps sending what you walk past. It also takes items you put down yourself.
+- **Loot Gun** sends the one item you aim at.
+- Items that someone is holding, or that are closer to another player than to you, are left alone. Only the gun takes any loose item.
+- **Recall Item** brings back the last item you dropped or lost. Press it again for the one before.
+- **Item Kit** saves up to 12 items with their size and color, so you can spawn your whole loadout at once.
+- **Wrist Info**: look at your free hand for the time, FPS, players, the closest monster and the closest waypoint. **Radar** shows a small map there, with O for players, X for monsters and * for loose items.
 
 ## Burger Bot
 
@@ -65,6 +87,17 @@ It answers in a robot voice through your mic. The first start unpacks about 80 M
 
 Player names that are not normal words are matched by how they sound, so some names will not work.
 
+## Installing with the launcher
+
+You need a rooted Quest and Animal Company installed.
+
+1. Install `HamburburLauncher.apk` on the headset and open it. It is under Unknown Sources.
+2. Allow **Hamburbur.AC** in your root app, then press **Refresh**.
+3. Press **Patch**. The launcher finds Animal Company, downloads the newest `libHamburburAC.so` from the releases of this repository, checks it and puts it in the game.
+4. Press **Play**, then open the menu with **Y**.
+
+Press **Update** when a newer release is out. A game update removes the patch, so press **Patch** again after one. **Unpatch** puts the game's own file back and keeps your menu settings. Other mods in the game's `nativemods` folder are left alone.
+
 ## Compatibility
 
 Made for Animal Company 1.104.5.4377 and checked against the files of 1.105.0.4393 (ARM64, Unity 6). Other versions may be missing methods or fields, which turns the affected mods off.
@@ -83,7 +116,17 @@ If the NDK is not found, pass its folder:
 .\build.ps1 -Ndk 'C:\path\to\ndk\27.0.12077973'
 ```
 
-The result is `libHamburburAC.so` in this folder. It starts from `JNI_OnLoad`, so the game has to load it with `System.loadLibrary`.
+The result is `libHamburburAC.so` in this folder. It starts from `JNI_OnLoad`, so something has to load it when the game starts. The launcher takes care of that.
+
+The launcher has its own script. It needs a JDK (17 or newer), the Android SDK with a platform and build tools, and the same NDK:
+
+```powershell
+.\launcher\build.ps1 -Sdk 'C:\path\to\Android\Sdk'
+```
+
+The result is `launcher\HamburburLauncher.apk`. The first build makes a signing key at `launcher\launcher.jks`. Keep that file and never upload it: updates only install over an older launcher when they use the same key.
+
+A release needs a file named exactly `libHamburburAC.so`, or the launcher skips it.
 
 ## Files on the headset
 
@@ -95,6 +138,9 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/HamburburAC/`.
 | `preset1.json` to `preset3.json` | Saved presets |
 | `Sounds/` | Put sound files for the Sound Board here |
 | `builds/` | Saved builds from Builder Mode |
+| `waypoints.json` | Your waypoints and home |
+| `kit.json` | Your item kit |
+| `names.txt` | Class, method and field names of the game, written by Settings > Config > Save Game Names |
 
 ## Source layout
 
@@ -107,6 +153,7 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/HamburburAC/`.
 | `src/Mods` | The mods |
 | `src/Overlay` | OpenXR laser panel |
 | `assets` | Packed themes, menu sounds, emotes and the speech recognizer |
+| `launcher` | The launcher app and the loader that starts the menu with the game |
 | `extern` | Third-party libraries |
 
 ### Adding a mod

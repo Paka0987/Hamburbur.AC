@@ -26,6 +26,8 @@ namespace Hamburbur::Game {
         bool rightGrip = false;
         bool leftTrigger = false;
         bool rightTrigger = false;
+        bool leftStick = false;
+        bool rightStick = false;
     };
 
     struct Input {

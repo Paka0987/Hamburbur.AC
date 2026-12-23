@@ -438,6 +438,22 @@ namespace Hamburbur::ItemMods {
         bool CanReadId() { return HasMethod("GrabbableItem", "get_itemID", 0); }
     }
 
+    std::optional<Style> Describe(::Component* held) {
+        if (!CanReadId()) return std::nullopt;
+        ::Component* item = held->GetComponent(ItemType().GetMonoType());
+        BNM::Structures::Mono::String* id = item && item->Alive() ? ItemIdGetter()[item]() : nullptr;
+        if (!id) return std::nullopt;
+        const Look look = Current(held);
+        Style style;
+        style.id = id->str();
+        if (look.paint) {
+            style.hue = look.paint->hue;
+            style.strength = look.paint->strength;
+        }
+        style.size = look.size.value_or(0.0f);
+        return style;
+    }
+
     float SpawnDelay() {
         const float amount = static_cast<float>(Options::spawnAmount.Int());
         return std::max(1.0f / Options::spawnSpeed.Float(), amount / kMostPerSecond);

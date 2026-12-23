@@ -39,6 +39,14 @@ namespace Hamburbur::Scene {
         Matrix World() const { return Matrix::From(position, rotation, {scale, scale, scale}); }
     };
 
+    struct Grip {
+        Quaternion turn{0, 0, 0, 1};
+        float size = 1.0f;
+
+        static Grip Between(const Pose& seen, const Pose& tracked);
+        Vector3 Place(Vector3 position) const { return Turn(turn, position) * size; }
+    };
+
     Pose HandPose(bool left);
     Pose BodyPose();
     void Vibrate(bool left, float strength, float seconds);
@@ -97,6 +105,8 @@ namespace Hamburbur::Scene {
         void SetShown(int node, bool shown);
         void SetText(int node, const std::string& text, int visible = -1);
         void SetAlpha(int node, float alpha);
+        void SetTint(int node, const std::array<float, 3>& colour);
+        void ShowThroughWalls();
         void Animate(double time);
 
         bool Visible(int node) const;

@@ -252,11 +252,17 @@ namespace Hamburbur::Scene {
             return renderer;
         }
 
+        ::Transform* TrackedHand(bool left) {
+            static const bool known = Game::HasField("GorillaLocomotion", "leftHandTransform") && Game::HasField("GorillaLocomotion", "rightHandTransform");
+            ::Transform* hand = known ? Game::player->Part(left ? "leftHandTransform" : "rightHandTransform") : nullptr;
+            return hand && hand->Alive() ? hand : nullptr;
+        }
+
         ::Transform* HandTransform(bool left) {
-            static const bool tracked = Game::HasField("GorillaLocomotion", "leftHandTransform") && Game::HasField("GorillaLocomotion", "rightHandTransform");
-            ::Transform* hand = tracked ? Game::player->Part(left ? "leftHandTransform" : "rightHandTransform") : nullptr;
-            if (hand && hand->Alive()) return hand;
-            return left ? Game::player->LeftHand() : Game::player->RightHand();
+            static const EngineCall<bool()> shown("GameObject", "get_activeInHierarchy");
+            ::Transform* hand = left ? Game::player->LeftHand() : Game::player->RightHand();
+            ::Transform* tracked = TrackedHand(left);
+            return tracked && !(hand && hand->Alive() && shown(hand->GetGameObject())) ? tracked : hand;
         }
 
         Pose Read(::Transform* transform) {
@@ -276,7 +282,16 @@ namespace Hamburbur::Scene {
         }
     }
 
-    Pose HandPose(bool left) { return Read(HandTransform(left)); }
+    Pose HandPose(bool left) {
+        Pose pose = Read(HandTransform(left));
+        if (::Transform* tracked = TrackedHand(left)) {
+            const Pose real = Read(tracked);
+            pose.rotation = real.rotation;
+            pose.scale = real.scale;
+        }
+        return pose;
+    }
+
     Pose BodyPose() { return Read(Game::player->Body()->GetTransform()); }
 
     void Vibrate(bool left, float strength, float seconds) {
@@ -310,6 +325,10 @@ namespace Hamburbur::Scene {
         Vector3 position{0, 0, 0};
         Quaternion rotation{0, 0, 0, 1};
         float scale = 1.0f;
+        float size = 1.0f;
+        float grip = 1.0f;
+        ::Transform* hand = nullptr;
+        bool left = false;
         bool active = true;
         bool placed = false;
     };
@@ -328,16 +347,30 @@ namespace Hamburbur::Scene {
     bool Holder::Alive() const { return body->object.Get() != nullptr; }
 
     void Holder::Attach(bool left) {
-        body->transform.Get()->SetParent(HandTransform(left), false);
+        body->hand = HandTransform(left);
+        body->left = left;
+        body->transform.Get()->SetParent(body->hand, false);
+        body->scale = -1.0f;
         body->placed = false;
     }
 
     void Holder::Detach() {
         body->transform.Get()->SetParent(static_cast<::Transform*>(nullptr), true);
+        body->hand = nullptr;
+        body->scale = body->size;
         body->placed = false;
     }
 
     void Holder::SetLocal(Vector3 position, Quaternion rotation) {
+        if (body->hand) {
+            if (body->hand != HandTransform(body->left)) Attach(body->left);
+            ::Transform* tracked = TrackedHand(body->left);
+            const Grip grip = tracked && tracked != body->hand ? Grip::Between(Read(body->hand), Read(tracked)) : Grip();
+            position = grip.Place(position);
+            rotation = grip.turn * rotation;
+            body->grip = grip.size;
+            SetScale(body->size);
+        }
         const Quaternion& old = body->rotation;
         const bool same = old.x == rotation.x && old.y == rotation.y && old.z == rotation.z && old.w == rotation.w;
         if (body->placed && same && body->position == position) return;
@@ -349,6 +382,8 @@ namespace Hamburbur::Scene {
     }
 
     void Holder::SetScale(float scale) {
+        body->size = scale;
+        if (body->hand) scale *= body->grip;
         if (body->scale == scale) return;
         body->scale = scale;
         body->transform.Get()->SetLocalScale({scale, scale, scale});
@@ -520,6 +555,20 @@ namespace Hamburbur::Scene {
     void Model::PushAlpha(int node) {
         auto* material = static_cast<::Material*>(body->objects[node].textMaterial.Get());
         if (material) material->SetColor(Color(1, 1, 1, locals[node].alpha));
+    }
+
+    void Model::SetTint(int node, const std::array<float, 3>& colour) {
+        auto* material = static_cast<::Material*>(body->objects[node].textMaterial.Get());
+        if (material) material->SetColor(Color(colour[0], colour[1], colour[2], locals[node].alpha));
+    }
+
+    void Model::ShowThroughWalls() {
+        ::Shader* shader = ::Shader::Find("GUI/Text Shader");
+        if (!shader || !shader->Alive()) return;
+        for (Body::Object& object : body->objects) {
+            auto* material = static_cast<::Material*>(object.textMaterial.Get());
+            if (material) material->SetShader(shader);
+        }
     }
 
     void Model::Animate(double time) {

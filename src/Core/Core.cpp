@@ -170,6 +170,14 @@ namespace Hamburbur {
         Setting& playerSize = Decimal("Movement", "player_size", "Player Size", 1, 0.3f, 3, 0.1f);
         Setting& timeScale = Decimal("Movement", "time_scale", "Time Scale", 0.5f, 0.2f, 2, 0.1f);
         Setting& dashStrength = Integer("Movement", "dash_strength", "Dash Strength", 8, 1, 30);
+        Setting& walkSpeed = Integer("Movement", "walk_speed", "Walk Speed", 4, 1, 15);
+        Setting& jumpStrength = Integer("Movement", "jump_strength", "Jump Strength", 6, 2, 20);
+        Setting& airJumps = Integer("Movement", "air_jumps", "Extra Air Jumps", 1, 0, 5);
+        Setting& glideSpeed = Integer("Movement", "glide_speed", "Glide Speed", 8, 3, 25);
+        Setting& glideSpan = Decimal("Movement", "glide_span", "Glide Arm Width (m)", 1.0f, 0.6f, 1.6f, 0.1f);
+
+        Setting& homeTarget = Choice("Teleport", "home_target", "Home Trip Goes To", 1, {"My Saved Home", "Selling Machine", "Stash", "Spawn"});
+        Setting& rewindSpeed = Integer("Teleport", "rewind_speed", "Rewind Speed", 12, 4, 30, 2);
 
         Setting& platformShape = Choice("Platform", "platform_shape", "Platform Shape", 0, {"Cube", "Sphere", "Cylinder"});
         Setting& platformSize = Decimal("Platform", "platform_size", "Platform Size", 0.3f, 0.1f, 1, 0.05f);
@@ -189,6 +197,18 @@ namespace Hamburbur {
         Setting& espWidth = Decimal("Visual", "esp_width", "ESP Line Width", 0.015f, 0.005f, 0.1f, 0.005f);
         Setting& espRainbow = Toggle("Visual", "esp_rainbow", "Rainbow ESP", false);
         Setting& espRange = Integer("Visual", "esp_range", "ESP Range", 200, 20, 500, 20);
+        Setting& nightBrightness = Decimal("Visual", "night_brightness", "Night Vision Brightness", 0.8f, 0.2f, 2, 0.1f);
+        Setting& lampBrightness = Integer("Visual", "lamp_brightness", "Head Lamp Brightness", 10, 1, 50, 3);
+        Setting& viewDistance = Integer("Visual", "view_distance", "Performance View Distance (m)", 100, 30, 500, 10);
+        Setting& lootNameRange = Integer("Visual", "loot_name_range", "Loot Names Range (m)", 15, 5, 60, 5);
+        Setting& radarRange = Integer("Visual", "radar_range", "Radar Range (m)", 30, 10, 100, 5);
+
+        Setting& alarmRange = Integer("Monster", "alarm_range", "Alarm Range (m)", 20, 5, 60, 5);
+        Setting& shieldRange = Integer("Monster", "shield_range", "Shield Range (m)", 5, 2, 20);
+
+        Setting& lootRange = Integer("Loot", "loot_range", "Nearby Loot Range (m)", 10, 3, 40);
+
+        Setting& quickButton = Choice("Quick Wheel", "quick_button", "Quick Wheel Button", 0, {"Left Stick Click", "Right Stick Click", "Left X", "Right A"});
 
         Setting& item = Choice("Item", "item", "Item", 0, Data::items);
         Setting& mob = Choice("Item", "mob", "Monster", 11, Data::mobs);

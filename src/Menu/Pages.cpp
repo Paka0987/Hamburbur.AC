@@ -1,8 +1,11 @@
 #include "Pages.hpp"
 #include "BurgerBot.hpp"
 #include "Categories.hpp"
+#include "Kits.hpp"
 #include "Mods.hpp"
+#include "NameList.hpp"
 #include "Sound.hpp"
+#include "Travel.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -102,6 +105,33 @@ namespace Hamburbur::Pages {
             return rows;
         }
 
+        std::vector<Row> WaypointRows() {
+            std::vector<Row> rows;
+            rows.push_back(ActionRow("Save This Spot", "Adds a waypoint where you stand", [] { Runtime::Post(Travel::SaveHere); }));
+            for (const Travel::Waypoint& spot : Travel::Waypoints()) {
+                char distance[24];
+                std::snprintf(distance, sizeof distance, " (%.0f m)", spot.distance);
+                rows.push_back(ActionRow(spot.name + distance, "Teleports you to this waypoint", [spot] { Runtime::Post([spot] { Travel::GoTo(spot); }); }));
+            }
+            Append(rows, ModsWhere([](const Mod& mod) { return mod.category == Category::kWaypoints; }));
+            rows.push_back(ActionRow("Save Home Here", "Home Trip can bring you here, pick it in Teleport Settings", [] { Runtime::Post(Travel::SaveHome); }));
+            rows.push_back(ActionRow("Remove Nearest Waypoint", "Forgets the waypoint closest to you", [] { Runtime::Post(Travel::RemoveNearest); }));
+            rows.push_back(ActionRow("Remove All Waypoints", "Forgets every waypoint, your home stays", [] { Runtime::Post(Travel::RemoveAll); }));
+            return rows;
+        }
+
+        std::vector<Row> KitRows() {
+            std::vector<Row> rows;
+            rows.push_back(ActionRow("Spawn My Kit", "Spawns every item in your kit in front of you", [] { Runtime::Post(Kits::Spawn); }));
+            rows.push_back(ActionRow("Add Held Item", "Adds what you hold to your kit, with its size and color", [] { Runtime::Post(Kits::AddHeld); }));
+            const std::vector<std::string> names = Kits::Names();
+            for (std::size_t i = 0; i < names.size(); ++i) {
+                rows.push_back(ActionRow("Remove " + names[i], "Takes this item out of your kit", [i, name = names[i]] { Runtime::Post([i, name] { Kits::Remove(i, name); }); }));
+            }
+            if (!names.empty()) rows.push_back(ActionRow("Empty Kit", "Takes every item out of your kit", [] { Runtime::Post(Kits::Clear); }));
+            return rows;
+        }
+
         std::vector<Row> MenuUserRows() {
             std::vector<Row> rows = PlayerRows(true);
             if (rows.empty()) rows.push_back(ActionRow("No other menu users here", "People in your code with this menu show up here", {}));
@@ -131,6 +161,7 @@ namespace Hamburbur::Pages {
             }
             rows.push_back(ActionRow("Reset Look", "Theme, menu and animation back to default", [] { Runtime::Post([] { Config::ResetLook(); }); }));
             rows.push_back(ActionRow("Disable All Mods", "Turns every mod off", [] { Runtime::DisableAll(); }));
+            rows.push_back(ActionRow("Save Game Names", "Writes the names of the game's classes to names.txt, for making mods", [] { Runtime::Post(NameList::Start); }));
             return rows;
         }
 
@@ -160,7 +191,7 @@ namespace Hamburbur::Pages {
         }
 
         bool IsPage(const std::string& name) {
-            for (const char* page : {Category::kItemList, Category::kMonsterList, Category::kPrefabList, Category::kPlayers, Category::kSoundBoard, Category::kBurgerBot, Category::kMenuUsers}) {
+            for (const char* page : {Category::kItemList, Category::kMonsterList, Category::kPrefabList, Category::kWaypoints, Category::kKit, Category::kPlayers, Category::kSoundBoard, Category::kBurgerBot, Category::kMenuUsers}) {
                 if (name == page) return true;
             }
             return false;
@@ -223,6 +254,8 @@ namespace Hamburbur::Pages {
             if (category == Category::kMonsterList) return PickRows(Options::mob, "Picks this for Spawn Monster");
             if (category == Category::kPrefabList) return PickRows(Options::prefab, "Picks this for the prefab mods");
             if (category == kThemes) return PickRows(Options::theme, "Uses this theme");
+            if (category == Category::kWaypoints) return WaypointRows();
+            if (category == Category::kKit) return KitRows();
             if (category == Category::kPlayers) return PlayerRows(false);
             if (category == Category::kMenuUsers) return MenuUserRows();
             if (category == Category::kBurgerBot) return BurgerBotRows();
