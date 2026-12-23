@@ -1,0 +1,249 @@
+#include "Giveaway.hpp"
+#include "BotBrain.hpp"
+#include "Categories.hpp"
+#include "Core.hpp"
+#include "Data.hpp"
+#include "ItemMods.hpp"
+#include "SpawnGuard.hpp"
+
+#include <BNM/Exceptions.hpp>
+#include <android/log.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <iterator>
+#include <list>
+#include <random>
+#include <string>
+#include <vector>
+
+namespace Hamburbur::Giveaway {
+    using namespace Game;
+
+    namespace {
+        using Text = BNM::Structures::Mono::String;
+        template <typename T>
+        using Array = BNM::Structures::Mono::Array<T>;
+
+        constexpr const char* kTitle = "Giveaway Bags";
+        constexpr const char* kBackpack = "item_backpack_large_base";
+        constexpr const char* kFilling = "Filling a Giveaway Bag";
+        constexpr float kBagsPerSecond = 5.0f;
+        constexpr int kFramesBefore = 3;
+        constexpr double kPatience = 5.0;
+        constexpr int kLooseItems = 5;
+        constexpr std::size_t kMostInside = 30;
+
+        constexpr const char* kRare[] = {
+                "item_rare_card", "item_hookshot", "item_hookshot_gold", "item_hookshot_galaxy", "item_goldbar", "item_goldcoin", "item_ruby", "item_four_leaf_clover_gold",
+                "item_revolver_gold", "item_crowbar_gold", "item_keycard", "item_shadowboss_key", "item_mountain_key", "item_moonhorror_key", "item_canopycard_momboss",
+                "item_canopycard_shadowboss", "item_canopycard_hell", "item_ampbattery_mega", "item_flashlight_galaxy", "item_drill_galaxy", "item_teleport_gun_galaxy",
+                "item_tele_pearl", "item_dna_vial", "item_bloodlust_vial", "item_token_circus", "item_squishy_gold_cutie", "item_squishy_gold_smiley",
+                "item_fish_diamond_jade_koi", "item_fish_gold_fish", "item_hot_cocoa"};
+
+        struct SavedItem {
+            Text* id = nullptr;
+            Text* data = nullptr;
+            std::int32_t stashPosition = 0;
+            Array<SavedItem>* children = nullptr;
+            Il2CppObject* stuckChildren = nullptr;
+            Array<float>* grabPosition = nullptr;
+            Array<float>* grabRotation = nullptr;
+            std::int32_t state = 0;
+            std::int32_t ammo = 0;
+            bool blueprint = false;
+            std::int32_t size = 0;
+            std::uint8_t hue = 0;
+            std::int32_t saturation = 0;
+            std::uint8_t jelly = 0;
+            Text* customState = nullptr;
+        };
+        static_assert(sizeof(SavedItem) == 0x60 && offsetof(SavedItem, children) == 0x18 && offsetof(SavedItem, ammo) == 0x3c && offsetof(SavedItem, saturation) == 0x4c);
+
+        struct Waiting {
+            Ref<::Component> bag;
+            std::vector<std::string> contents;
+            int frame = 0;
+            double expires = 0.0;
+        };
+
+        std::list<Waiting> waiting;
+
+        BNM::Class SavedType() {
+            static BNM::Class type("AnimalCompany.API", "ApiUserLoadoutItem");
+            return type;
+        }
+
+        BNM::Class StuckType() {
+            static BNM::Class type("AnimalCompany.API", "ApiUserLoadoutStuckChild");
+            return type;
+        }
+
+        BNM::Class StateType() {
+            static BNM::Class type = Find("GrabbableItemState");
+            return type;
+        }
+
+        BNM::Class HolderType() {
+            static BNM::Class type = [] {
+                const BNM::Class open("SpatialSys.ObservableState", "TempStateRoot`1");
+                return open.IsValid() && StateType().IsValid() ? open.GetGeneric({StateType().GetCompileTimeClass()}) : BNM::Class();
+            }();
+            return type;
+        }
+
+        BNM::Class ItemType() {
+            static BNM::Class type = Find("GrabbableItem");
+            return type;
+        }
+
+        bool CanFill() {
+            static const bool able = [] {
+                const BNM::Class saved = SavedType();
+                const int size = saved.IsValid() ? static_cast<int>(saved.GetClass()->instance_size) - static_cast<int>(sizeof(Il2CppObject)) : 0;
+                const bool layout = size == static_cast<int>(sizeof(SavedItem));
+                const bool state = HasMethod("GrabbableItemState", "FromAPI", 5);
+                const bool item = HasMethod("GrabbableItem", "Deserialize", 5);
+                const bool holder = HolderType().IsValid();
+                __android_log_print(ANDROID_LOG_INFO, "Hamburbur", "giveaway bags: saved item %d bytes, stuck %d, state %d, item %d, holder %d", size, StuckType().IsValid(), state, item, holder);
+                return layout && StuckType().IsValid() && state && item && holder;
+            }();
+            return able;
+        }
+
+        int Between(int low, int high) {
+            static std::mt19937 engine{std::random_device{}()};
+            return std::uniform_int_distribution<int>(low, high)(engine);
+        }
+
+        bool Fits(const std::string& id) {
+            return !SpawnGuard::Blocked(id) && !BotBrain::Harmful(id) && id.find("backpack") == std::string::npos && id.find("quest") == std::string::npos;
+        }
+
+        std::string Pick(int kind) {
+            if (kind == 2) return Data::items[Options::item.Int()];
+            for (int tries = 0; tries < 30; ++tries) {
+                const std::string id = kind == 1 ? Data::items[static_cast<std::size_t>(Between(0, static_cast<int>(Data::items.size()) - 1))]
+                                                 : std::string(kRare[static_cast<std::size_t>(Between(0, static_cast<int>(std::size(kRare)) - 1))]);
+                if (Fits(id)) return id;
+            }
+            return "item_goldbar";
+        }
+
+        std::vector<std::string> Contents(int count, bool gift) {
+            const int kind = Options::giveawayKind.Int();
+            const bool allowed = kind != 2 || Fits(Data::items[Options::item.Int()]) || (!gift && Data::items[Options::item.Int()].find("backpack") == std::string::npos);
+            std::vector<std::string> contents;
+            for (int i = 0; i < count; ++i) contents.push_back(Pick(allowed ? kind : 0));
+            return contents;
+        }
+
+        SavedItem Saved(const std::string& id, std::size_t children) {
+            SavedItem item;
+            item.id = BNM::CreateMonoString(id);
+            item.data = BNM::CreateMonoString("");
+            item.children = SavedType().NewArray<SavedItem>(children);
+            item.stuckChildren = reinterpret_cast<Il2CppObject*>(StuckType().NewArray<void*>(0));
+            item.grabPosition = Array<float>::Create(0);
+            item.grabRotation = Array<float>::Create(0);
+            item.customState = BNM::CreateMonoString("");
+            return item;
+        }
+
+        bool Fill(::Component* bag, const std::vector<std::string>& contents) {
+            static BNM::Method<void> hold = HolderType().GetMethod(".ctor", 1);
+            static BNM::Method<Il2CppObject*> held = HolderType().GetMethod("get_state", 0);
+            static BNM::Method<void> read = StateType().GetMethod("FromAPI", 5);
+            static BNM::Method<void> apply = ItemType().GetMethod("Deserialize", 5);
+            ::Component* item = bag->GetComponent(ItemType().GetMonoType());
+            if (!item || !item->Alive()) item = bag->GetComponentInChildren(ItemType().GetMonoType(), true);
+            if (!item || !item->Alive() || !hold.IsValid() || !held.IsValid() || !read.IsValid() || !apply.IsValid()) return false;
+            bool filled = false;
+            const std::function<void()> work = [&] {
+                std::array<SavedItem, kMostInside> inside;
+                const std::size_t count = std::min(contents.size(), inside.size());
+                for (std::size_t i = 0; i < count; ++i) inside[i] = Saved(contents[i], 0);
+                const SavedItem saved = Saved(kBackpack, count);
+                std::copy_n(inside.begin(), count, saved.children->GetData());
+                Il2CppObject* holder = HolderType().CreateNewInstance();
+                if (!holder) return;
+                hold[holder](static_cast<Il2CppObject*>(nullptr));
+                Il2CppObject* state = held[holder]();
+                if (!state) return;
+                read[state](saved, 1, false, false, true);
+                apply[item](state, false, false, false, false);
+                filled = true;
+            };
+            const BNM::Exception problem = BNM::TryInvoke(work);
+            if (problem.IsValid()) __android_log_print(ANDROID_LOG_WARN, "Hamburbur", "giveaway bag: %s: %s", problem.ClassName().c_str(), problem.Message().c_str());
+            return filled && !problem.IsValid();
+        }
+
+        void Warn(const char* text) {
+            static double next = 0.0;
+            const double now = Runtime::Now();
+            if (now < next) return;
+            next = now + 5.0;
+            Runtime::Notify(kTitle, text);
+        }
+
+        bool Scatter(Vector3 position, bool gift) {
+            bool any = false;
+            for (const std::string& id : Contents(kLooseItems, gift)) {
+                ::Component* item = ItemMods::Spawn(id, position + ItemMods::Pile(Between(1, 9)), Quaternion());
+                if (!item) continue;
+                ItemMods::Hold(item, true);
+                any = true;
+            }
+            return any;
+        }
+
+        void Give() {
+            const Vector3 forward = player->Head()->GetForward();
+            const float length = std::sqrt(forward.x * forward.x + forward.z * forward.z);
+            const Vector3 way = length > 0.01f ? Vector3(forward.x / length, 0.0f, forward.z / length) : Vector3(0.0f, 0.0f, 1.0f);
+            const Vector3 centre = player->Head()->GetPosition() + way * 1.3f;
+            ItemMods::SpawnInTurn(Options::giveawayBags.Int(), [centre](int index) {
+                const Vector3 offset = ItemMods::Pile(index);
+                return Spawn(centre + Vector3(offset.x * 2.5f, offset.y, offset.z * 2.5f)) != nullptr;
+            }, kBagsPerSecond, 1);
+        }
+    }
+
+    ::Component* Spawn(Vector3 position, bool gift) {
+        if (!CanFill() || SpawnGuard::Blocked(kFilling)) {
+            Warn("Bags can't be filled in this game version, dropping loose items");
+            if (!Scatter(position, gift)) return nullptr;
+        }
+        ::Component* bag = reinterpret_cast<::Component*>(SpawnItem(kBackpack, position, Quaternion()));
+        if (!bag || !bag->Alive()) {
+            Warn("Join a room first");
+            return nullptr;
+        }
+        ItemMods::Hold(bag, true);
+        if (!CanFill() || SpawnGuard::Blocked(kFilling)) return bag;
+        Waiting& entry = waiting.emplace_back();
+        entry.bag.Set(bag);
+        entry.contents = Contents(Options::giveawayItems.Int(), gift);
+        entry.frame = ::Time::GetFrameCount();
+        entry.expires = Runtime::Now() + kPatience;
+        return bag;
+    }
+
+    void Tick() {
+        if (waiting.empty() || ::Time::GetFrameCount() - waiting.front().frame < kFramesBefore) return;
+        Waiting& entry = waiting.front();
+        ::Component* bag = entry.bag.Get();
+        if (bag && Runtime::Now() < entry.expires && SpawnGuard::Begin(kFilling) && !Fill(bag, entry.contents)) Warn("The game did not let me fill the bag");
+        entry.bag.Set(nullptr);
+        waiting.pop_front();
+    }
+
+    void Register() {
+        Registry::AddButton(Category::kSpawnItems, kTitle, "Drops big bags full of rare items in front of you, pick how many in Giveaway Settings", Give).supported = ItemMods::CanSpawn;
+    }
+}

@@ -21,6 +21,8 @@ namespace Hamburbur::Speech {
     void Start();
     void Stop();
     void SetPlayers(const std::vector<std::string>& names);
+    void SetName(const std::string& name);
+    std::string WakeWords();
     void Own(const float* data, int count, int channels, int rate);
     void Own(const std::int16_t* data, int count, int channels, int rate);
     void Deafen(double seconds);

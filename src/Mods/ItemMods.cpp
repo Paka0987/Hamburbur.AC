@@ -27,6 +27,10 @@ namespace Hamburbur::ItemMods {
         const Vector3 kUp(0.0f, 1.0f, 0.0f);
 
         constexpr float kMostPerSecond = 40.0f;
+        constexpr int kAtOnce = 10;
+        constexpr int kLayer = 25;
+        constexpr std::size_t kMostKept = 250;
+        constexpr std::size_t kMostTurns = 4;
 
         struct Paint {
             std::uint8_t hue = 0;
@@ -47,6 +51,17 @@ namespace Hamburbur::ItemMods {
 
         std::list<Pending> waiting;
         std::list<Ref<::Component>> loose;
+        std::list<Ref<::Component>> kept;
+
+        struct Turn {
+            int next = 0;
+            int count = 0;
+            double gap = 0.0;
+            std::function<bool(int)> spawn;
+        };
+
+        std::deque<Turn> turns;
+        double nextTurn = 0.0;
 
         struct Shot {
             Ref<::Component> object;
@@ -187,23 +202,25 @@ namespace Hamburbur::ItemMods {
             return object && (object == Weapons::HeldItem(true) || object == Weapons::HeldItem(false));
         }
 
-        void Keep(::Component* item) {
-            for (auto entry = loose.begin(); entry != loose.end();) {
+        void Keep(std::list<Ref<::Component>>& items, ::Component* item, std::size_t most) {
+            for (auto entry = items.begin(); entry != items.end();) {
                 if (entry->Get()) {
                     ++entry;
                     continue;
                 }
                 entry->Set(nullptr);
-                entry = loose.erase(entry);
+                entry = items.erase(entry);
             }
-            loose.emplace_back().Set(item);
-            while (loose.size() > static_cast<std::size_t>(Options::itemLimit.Int())) {
-                ::Component* oldest = loose.front().Get();
+            items.emplace_back().Set(item);
+            for (int removed = 0; items.size() > most && removed < 4; ++removed) {
+                ::Component* oldest = items.front().Get();
                 if (oldest && !IsHeld(oldest)) Prefabs::Remove(oldest);
-                loose.front().Set(nullptr);
-                loose.pop_front();
+                items.front().Set(nullptr);
+                items.pop_front();
             }
         }
+
+        void KeepLoose(::Component* item) { Keep(loose, item, static_cast<std::size_t>(std::max(Options::itemLimit.Int(), Options::spawnAmount.Int()))); }
 
         void KeepShot(::Component* object) {
             Shot& shot = shots.emplace_back();
@@ -248,8 +265,7 @@ namespace Hamburbur::ItemMods {
 
         ::Component* SpawnLoose(const std::string& id, Vector3 position, const Look& look) {
             ::Component* item = SpawnWith(id, position, Quaternion(), look);
-            if (!item) return nullptr;
-            Keep(item);
+            if (item) KeepLoose(item);
             return item;
         }
 
@@ -274,12 +290,15 @@ namespace Hamburbur::ItemMods {
 
         void Batch(bool random) {
             const Vector3 centre = InFront(1.2f);
-            for (int i = 0; i < Options::itemAmount.Int(); ++i) {
-                const std::string& id = random ? RandomId() : PickedId();
-                if (!SpawnWith(id, centre + Spread(i), Quaternion(), random ? RandomLook() : SpawnLook())) return;
-            }
+            const std::string picked = PickedId();
+            SpawnInTurn(Options::itemAmount.Int(), [centre, picked, random](int index) {
+                ::Component* item = SpawnWith(random ? RandomId() : picked, centre + Pile(index), Quaternion(), random ? RandomLook() : SpawnLook());
+                if (item) Keep(kept, item, kMostKept);
+                return item != nullptr;
+            });
         }
 
+        Mod* rain = nullptr;
         double nextDrop = 0.0;
 
         void ItemRain() {
@@ -292,7 +311,7 @@ namespace Hamburbur::ItemMods {
             RaycastHit hit;
             const float height = Raycast(head, kUp, hit, 4.5f, kMapLayers) ? std::max(hit.distance - 0.5f, 0.2f) : 4.0f;
             const Vector3 centre = head + Vector3(std::cos(angle) * radius, height, std::sin(angle) * radius);
-            for (int i = 0; i < Options::spawnAmount.Int(); ++i) if (!SpawnLoose(RandomId(), centre + Spread(i), RandomLook())) return;
+            SpawnInTurn(Options::spawnAmount.Int(), [centre](int index) { return rain->enabled.load() && SpawnLoose(RandomId(), centre + Spread(index % kLayer), RandomLook()); });
         }
 
         double nextLaunch = 0.0;
@@ -301,14 +320,15 @@ namespace Hamburbur::ItemMods {
             const double now = Runtime::Now();
             if (!input.now.rightGrip || !input.now.rightTrigger || now < nextLaunch) return;
             nextLaunch = now + SpawnDelay();
-            ::Transform* hand = player->RightHand();
-            const Vector3 direction = hand->GetForward();
-            for (int i = 0; i < Options::spawnAmount.Int(); ++i) {
-                const Vector3 position = hand->GetPosition() + direction * 0.4f + Spread(i);
+            SpawnInTurn(Options::spawnAmount.Int(), [random](int index) {
+                if (!input.now.rightGrip || !input.now.rightTrigger) return false;
+                ::Transform* hand = player->RightHand();
+                const Vector3 direction = hand->GetForward();
+                const Vector3 position = hand->GetPosition() + direction * 0.4f + Spread(index % kAtOnce);
                 ::Component* item = SpawnLoose(random ? RandomId() : PickedId(), position, random ? RandomLook() : SpawnLook());
-                if (!item) return;
-                Push(item, direction * Options::launchSpeed.Float());
-            }
+                if (item) Push(item, direction * Options::launchSpeed.Float());
+                return item != nullptr;
+            });
         }
 
         template <typename Action>
@@ -438,6 +458,20 @@ namespace Hamburbur::ItemMods {
         bool CanReadId() { return HasMethod("GrabbableItem", "get_itemID", 0); }
     }
 
+    static void SpawnTurns(double now) {
+        nextTurn = std::max(nextTurn, now - 0.1);
+        for (int spawned = 0; spawned < 2 && !turns.empty() && now >= nextTurn; ++spawned) {
+            Turn& turn = turns.front();
+            nextTurn += turn.gap;
+            bool more = false;
+            try {
+                more = turn.spawn(turn.next++);
+            } catch (const std::exception&) {
+            }
+            if (!more || turn.next >= turn.count) turns.pop_front();
+        }
+    }
+
     std::optional<Style> Describe(::Component* held) {
         if (!CanReadId()) return std::nullopt;
         ::Component* item = held->GetComponent(ItemType().GetMonoType());
@@ -459,19 +493,36 @@ namespace Hamburbur::ItemMods {
         return std::max(1.0f / Options::spawnSpeed.Float(), amount / kMostPerSecond);
     }
 
-    void SpawnMany(float spacing, const std::function<::Component*(Vector3)>& spawn, bool projectiles) {
-        for (int i = 0; i < Options::spawnAmount.Int(); ++i) {
-            ::Component* object = spawn(Spread(i) * (spacing / 0.2f));
-            if (!object || !object->Alive()) {
-                report.refused += projectiles;
-                return;
-            }
-            if (projectiles) KeepShot(object);
-            else Keep(object);
-        }
+    Vector3 Pile(int index) { return Spread(index % kLayer) + kUp * (0.3f * static_cast<float>(index / kLayer % 3)); }
+
+    void SpawnInTurn(int count, const std::function<bool(int)>& spawn, float perSecond, int atOnce) {
+        int next = 0;
+        while (next < std::min(count, atOnce)) if (!spawn(next++)) return;
+        if (next >= count) return;
+        if (turns.size() >= kMostTurns) return Runtime::Notify("Still spawning", "Wait until the last ones are out");
+        turns.push_back({next, count, 1.0 / perSecond, spawn});
     }
 
-    void Hold(::Component* object) { Keep(object); }
+    void StopSpawning() { turns.clear(); }
+
+    void SpawnMany(float spacing, const std::function<::Component*(Vector3)>& spawn, bool projectiles) {
+        SpawnInTurn(Options::spawnAmount.Int(), [spacing, spawn, projectiles](int index) {
+            const Vector3 offset = spacing < 0.3f ? Pile(index) : Spread(projectiles ? index % kLayer : index) * (spacing / 0.2f);
+            ::Component* object = spawn(offset);
+            if (!object || !object->Alive()) {
+                report.refused += projectiles;
+                return false;
+            }
+            if (projectiles) KeepShot(object);
+            else KeepLoose(object);
+            return true;
+        });
+    }
+
+    void Hold(::Component* object, bool many) {
+        if (many) Keep(kept, object, kMostKept);
+        else KeepLoose(object);
+    }
 
     void HoldShot(::Component* object) { KeepShot(object); }
 
@@ -504,6 +555,7 @@ namespace Hamburbur::ItemMods {
     void Tick() {
         ClearShots();
         const double now = Runtime::Now();
+        SpawnTurns(now);
         for (auto entry = waiting.begin(); entry != waiting.end();) {
             if (now < entry->ready) {
                 ++entry;
@@ -532,12 +584,13 @@ namespace Hamburbur::ItemMods {
         AddButton(Category::kSpawnItems, "Random Item Batch", "Spawns several random items at once", [] { Batch(true); }).supported = CanSpawn;
         AddToggle(Category::kSpawnItems, "Random Item Gun", "Shoots random items with random sizes and colors where you aim", [] {
             randomGun.Tick(SpawnDelay(), [](const RaycastHit& hit) {
-                SpawnMany(0.2f, [&](Vector3 offset) { return SpawnWith(RandomId(), hit.point + kUp * 0.2f + offset, Quaternion(), RandomLook()); });
+                SpawnMany(0.2f, [place = hit.point + kUp * 0.2f](Vector3 offset) { return SpawnWith(RandomId(), place + offset, Quaternion(), RandomLook()); });
             });
         }, {}, [] { randomGun.Hide(); }, kGunNames).supported = CanSpawn;
         AddToggle(Category::kSpawnItems, "Random Item Launcher", "Hold right grip and trigger to shoot random items", [] { Launch(true); }, {}, {}, kGunNames)
                 .supported = CanSpawn;
-        AddToggle(Category::kSpawnItems, "Item Rain", "Random items fall around you", ItemRain).supported = CanSpawn;
+        rain = &AddToggle(Category::kSpawnItems, "Item Rain", "Random items fall around you", ItemRain);
+        rain->supported = CanSpawn;
 
         std::vector<std::string> launcherClashes = kGunNames;
         launcherClashes.push_back("Random Item Launcher");

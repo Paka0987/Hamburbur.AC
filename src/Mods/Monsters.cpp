@@ -16,6 +16,7 @@ namespace Hamburbur::Monsters {
         constexpr double kSearchTime = 3.0;
         constexpr double kSearchDelay = 0.25;
         constexpr float kSearchRange = 4.0f;
+        constexpr int kMostAtOnce = 10;
         constexpr const char* kCrashes = "FakeGorilla";
 
         struct SpawnOperation {
@@ -82,7 +83,7 @@ namespace Hamburbur::Monsters {
         if (!SpawnGuard::Begin(name)) return;
         if (arrivals.empty()) Remember();
         void* const none = nullptr;
-        for (int i = 0; i < Options::spawnAmount.Int(); ++i) {
+        for (int i = 0; i < std::min(Options::spawnAmount.Int(), kMostAtOnce); ++i) {
             const Vector3 place = position + Spread(i);
             const SpawnOperation operation = Spawner()(*id, place, Quaternion(0.0f, 0.0f, 0.0f, 1.0f), none, none, none);
             if (!operation.runner && !operation.value) {

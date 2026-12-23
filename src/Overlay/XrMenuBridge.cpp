@@ -43,6 +43,7 @@ namespace {
     bool wasVisible = false;
     std::string search;
     std::string nameDraft;
+    Pages::Ask asking;
     Typing typing = Typing::None;
     ImGuiID pressedId = 0;
     double pressedAt = -10.0;
@@ -136,15 +137,16 @@ namespace {
         Pages::Remember(category);
     }
 
-    void AskName() {
-        nameDraft = Config::MenuName();
+    void AskName(const Pages::Ask& ask) {
+        asking = ask;
+        nameDraft = ask.text;
         typing = Typing::Name;
     }
 
     void Prepare(std::vector<Row>& rows) {
         for (Row& row : rows) {
             if (!row.target.empty()) row.click = [target = row.target] { Open(target); };
-            else if (row.asksName) row.click = AskName;
+            else if (row.ask) row.click = [ask = *row.ask] { AskName(ask); };
         }
     }
 
@@ -152,7 +154,7 @@ namespace {
         std::vector<Row> rows = search.empty() ? Pages::Rows(current) : Pages::Search(search);
         if (search.empty() && Pages::Parent(current) != Pages::kMain) {
             Row back;
-            back.label = "< " + Pages::Parent(current);
+            back.label = "< " + Pages::Label(Pages::Parent(current));
             back.target = Pages::Parent(current);
             rows.insert(rows.begin(), std::move(back));
         }
@@ -162,7 +164,7 @@ namespace {
 
     std::string PageTitle() {
         if (!search.empty()) return "Search: " + search;
-        return current == Pages::kMain ? "Home" : current;
+        return current == Pages::kMain ? "Home" : Pages::Label(current);
     }
 
     std::string Tab() { return Pages::Top(current); }
@@ -379,7 +381,7 @@ namespace {
 
     void DrawTip(ImVec2 low, ImVec2 high) {
         std::string text;
-        if (typing == Typing::Name) text = "Menu name: " + nameDraft + "_";
+        if (typing == Typing::Name) text = asking.title + ": " + nameDraft + "_";
         else if (typing == Typing::Search) text = "Search: " + search + "_";
         else if (Options::tooltips.On()) text = hoveredTip;
         if (text.empty() && Options::showFps.On()) {
@@ -615,7 +617,7 @@ namespace {
         if (special(1, "Shift", upper, false)) upper = !upper;
         if (special(2, "Clear", false, false)) target.clear();
         if (special(3, "Done", false, false)) {
-            if (typing == Typing::Name) Config::SetMenuName(nameDraft.empty() ? "Hamburbur.AC" : nameDraft);
+            if (typing == Typing::Name) asking.done(nameDraft);
             typing = Typing::None;
         }
         ImGui::End();

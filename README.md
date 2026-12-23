@@ -66,12 +66,20 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 - **Item Kit** saves up to 12 items with their size and color, so you can spawn your whole loadout at once.
 - **Wrist Info**: look at your free hand for the time, FPS, players, the closest monster and the closest waypoint. **Radar** shows a small map there, with O for players, X for monsters and * for loose items.
 
+## Spawning items
+
+- Batches, guns and launchers can make up to 250 items. Set it in Settings > Mod Settings. Big amounts come out over a few seconds instead of all at once. The oldest items are deleted past 250, or past **Most Objects At Once** for guns and Item Rain.
+- **Giveaway Bags** (Items > Spawn Items) drops big bags in front of you, each filled with up to 30 rare items. **Giveaway Settings** picks how many bags, how many items in each, and whether they hold rare items, random items or the item you picked.
+- Monsters stay at 10 at a time, because more of them can crash the game.
+
 ## Burger Bot
 
 Turn on **Burger Bot** and people near you can ask it for things by voice:
 
 - "Burger Bot, spawn a banana" or "spawn three big red pistols"
 - "Burger Bot, spawn something random"
+- "Burger Bot, spawn two hundred and fifty bananas". You can ask for up to 250. **Most Items For Others** limits what other players get, 5 unless you change it.
+- "Burger Bot, do a giveaway", "spawn three giveaway bags" or "giveaway bags for everyone"
 - "Burger Bot, TP to me" or "TP to" and a player name. This moves only you.
 - "Burger Bot, spawn a banana and two red pistols, then TP to Bob" does several things at once
 - "Give Bob a pizza" or "give everyone an apple". Explosives and monsters are never sent to other players.
@@ -83,7 +91,9 @@ Turn on **Burger Bot** and people near you can ask it for things by voice:
 
 For about 14 seconds after an answer you can follow up without saying his name: "another one", "make it bigger", "two more", "same but blue". If he is not sure he asks, and you can answer "yes" or "no". Requests made while he is busy wait in line.
 
-It answers in a robot voice through your mic. The first start unpacks about 80 MB of speech files. Speech is recognized on the headset. Audio is never saved or sent anywhere.
+**Change Bot Name** gives him any name you type. He answers to it, says it and shows it in the menu. **Answers To** on the same page shows the words he listens for: a name that is not a normal word is matched by how it sounds, so say it that way if he misses it.
+
+He talks through your mic with the voice of Flite, which runs on the headset. The first start unpacks about 80 MB of speech files. Speech is recognized on the headset. Audio is never saved or sent anywhere.
 
 Player names that are not normal words are matched by how they sound, so some names will not work.
 

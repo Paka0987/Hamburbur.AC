@@ -33,6 +33,7 @@ namespace Hamburbur::BotBrain {
 
     inline constexpr const char* kEveryone = "*";
     inline constexpr const char* kOverheard = "overheard";
+    inline constexpr const char* kGiveawayBag = "giveaway_bag";
 
     class Words {
     public:
@@ -51,6 +52,8 @@ namespace Hamburbur::BotBrain {
     public:
         explicit Brain(const Words& words) : words(words) {}
 
+        bool SetName(const std::string& name);
+        std::string WakeWords() const;
         void SetPlayers(const std::vector<std::string>& names);
         std::vector<std::string> Phrases() const;
         std::vector<Request> Hear(const std::vector<std::string>& versions, Memory& memory, double now, std::size_t* used = nullptr) const;
@@ -58,6 +61,8 @@ namespace Hamburbur::BotBrain {
     private:
         enum class Level { Chat, Awake, Named };
 
+        void Sounds(const std::string& token, std::vector<std::vector<std::string>>& spoken) const;
+        bool Called(const std::vector<std::string>& said, std::size_t& start, std::size_t& end) const;
         std::string Player(const std::vector<std::string>& said, float least) const;
         bool Named(const std::string& player, const std::string& word) const;
         std::vector<Request> Parse(const std::string& heard, const Memory& memory, double now) const;
@@ -66,6 +71,8 @@ namespace Hamburbur::BotBrain {
         Request Clause(std::vector<std::string> said, const std::string& verb, Level level, const Memory& memory) const;
 
         const Words& words;
+        std::vector<std::vector<std::string>> called = {{"burger"}, {"bot", "boat"}};
+        bool numbered = false;
         std::map<std::string, std::vector<std::vector<std::string>>> players;
     };
 

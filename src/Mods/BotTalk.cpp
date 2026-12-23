@@ -12,7 +12,7 @@ namespace Hamburbur::BotTalk {
             static const std::map<Wish, std::vector<const char*>> answers = {
                 {Wish::Listen, {"Yes?", "What can I get you?", "I am listening.", "Order when you are ready."}},
                 {Wish::Hello, {"Hello, my friend.", "Hi, are you hungry?", "Hey, welcome to my kitchen."}},
-                {Wish::Who, {"I am Burger Bot. I make items, not burgers.", "I am Burger Bot, the best chef in this game."}},
+                {Wish::Who, {"I am {name}. I make items, not burgers.", "I am {name}, the best chef in this game."}},
                 {Wish::Maker, {"Silly made me. I am the best thing they ever made."}},
                 {Wish::GitHub, {"Get this menu at git hub dot com, slash, Paka 0 9 8 7, slash, Hamburbur dot A C."}},
                 {Wish::Discord, {"Add my boss on discord. The name is silly studios thirteen, all one word."}},

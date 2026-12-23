@@ -98,6 +98,7 @@ namespace Hamburbur::Prefabs {
         }
 
         void DeleteAll() {
+            ItemMods::StopSpawning();
             Prune();
             int left = 0;
             for (const Entry& entry : spawned) {
@@ -195,7 +196,7 @@ namespace Hamburbur::Prefabs {
         const std::string category = Category::kPrefabs;
         AddToggle(category, "Prefab Gun", "Spawns the prefab picked in Prefab List", [] {
             spawnGun.Tick(ItemMods::SpawnDelay(), [](const RaycastHit& hit) {
-                ItemMods::SpawnMany(1.5f, [&](Vector3 offset) { return Spawn(Picked(), hit.point + Vector3(0.0f, 0.1f, 0.0f) + offset, Facing()); });
+                ItemMods::SpawnMany(1.5f, [place = hit.point + Vector3(0.0f, 0.1f, 0.0f), name = Picked(), facing = Facing()](Vector3 offset) { return Spawn(name, place + offset, facing); });
             });
         }, {}, [] { spawnGun.Hide(); }, kGunNames).supported = CanSpawn;
         AddToggle(category, "Prefab Delete Gun", "Deletes prefabs, items and monsters you spawned", [] {
@@ -206,7 +207,7 @@ namespace Hamburbur::Prefabs {
             forward.y = 0.0f;
             if (forward.sqrMagnitude() > 0.0001f) forward = Vector3::Normalize(forward);
             const Vector3 centre = player->Head()->GetPosition() + forward * 3.0f;
-            ItemMods::SpawnMany(1.5f, [&](Vector3 offset) { return Spawn(Picked(), centre + offset, Facing()); });
+            ItemMods::SpawnMany(1.5f, [centre, name = Picked(), facing = Facing()](Vector3 offset) { return Spawn(name, centre + offset, facing); });
         }).supported = CanSpawn;
         AddButton(category, "Delete Last Prefab", "Deletes the last thing you spawned", DeleteLast).supported = CanDelete;
         AddButton(category, "Delete All Prefabs", "Deletes everything you spawned", DeleteAll).supported = CanDelete;

@@ -191,20 +191,31 @@ namespace Hamburbur::BotBrain {
                 const auto found = index < said.size() ? std::find(std::begin(kNumbers), std::end(kNumbers), said[index]) : std::end(kNumbers);
                 return found == std::end(kNumbers) ? -1 : static_cast<int>(found - std::begin(kNumbers));
             };
+            const auto rest = [&] {
+                const auto tens = next < said.size() ? kTens.find(said[next]) : kTens.end();
+                int more = tens != kTens.end() ? tens->second : std::max(0, small(next));
+                next += more > 0;
+                if (more >= 20 && small(next) >= 1 && small(next) <= 9) more += small(next++);
+                return more;
+            };
             int value = small(next);
             const auto tens = next < said.size() ? kTens.find(said[next]) : kTens.end();
             if (tens != kTens.end()) value = tens->second;
             if (value >= 0) {
                 ++next;
                 if (value >= 20 && value % 10 == 0 && small(next) >= 1 && small(next) <= 9) value += small(next++);
-                if (value > 0 && next < said.size() && said[next] == "hundred") value *= 100, ++next;
+                const bool fifties = value >= 1 && value <= 9 && next < said.size() && (said[next] == "twenty" || kTens.contains(said[next]));
+                if (fifties || (value > 0 && next < said.size() && said[next] == "hundred")) {
+                    next += !fifties;
+                    value = value * 100 + rest();
+                }
                 if (value > 0 && next < said.size() && said[next] == "dozen") value *= 12, ++next;
             } else if (next < said.size() && (said[next] == "couple" || said[next] == "pair")) {
                 value = 2;
                 ++next;
             } else if (next < said.size() && (said[next] == "dozen" || said[next] == "hundred")) {
-                value = said[next] == "dozen" ? 12 : 100;
-                ++next;
+                const bool dozen = said[next++] == "dozen";
+                value = dozen ? 12 : 100 + rest();
             }
             if (value < 0) return std::nullopt;
             at = next;
@@ -252,8 +263,23 @@ namespace Hamburbur::BotBrain {
             }
         }
 
+        bool Giveaway(const List& said) { return Any(said, {"giveaway", "giveaways"}); }
+
         Request Order(List said, bool sure) {
             Request request;
+            if (Giveaway(said)) {
+                request.wish = Wish::Item;
+                request.target = kGiveawayBag;
+                for (std::size_t i = 0; i < said.size(); ++i) {
+                    std::size_t end = i;
+                    const std::optional<int> number = ReadNumber(said, end);
+                    if (!number) continue;
+                    request.count = std::max(1, *number);
+                    break;
+                }
+                if (request.count == 1 && Any(said, {"some", "few"})) request.count = 3;
+                return request;
+            }
             for (std::size_t i = 0; i < said.size(); ++i) {
                 std::size_t end = i;
                 const std::optional<int> number = ReadNumber(said, end);
@@ -502,6 +528,99 @@ namespace Hamburbur::BotBrain {
         return result;
     }
 
+    void Brain::Sounds(const std::string& token, std::vector<List>& spoken) const {
+        if (words.Has(token)) return spoken.push_back({token});
+        for (std::size_t i = token.size() > 5 ? token.size() - 3 : 0; i >= 3; --i) {
+            if (!words.Has(std::string_view(token).substr(0, i)) || !words.Has(std::string_view(token).substr(i))) continue;
+            spoken.push_back({token.substr(0, i)});
+            spoken.push_back({token.substr(i)});
+            return;
+        }
+        List close = words.Nearest(token);
+        if (!close.empty()) spoken.push_back(std::move(close));
+    }
+
+    bool Brain::SetName(const std::string& name) {
+        List tokens;
+        std::string token;
+        const auto finish = [&] {
+            if (!token.empty()) tokens.push_back(token);
+            token.clear();
+        };
+        const auto digit = [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; };
+        bool wasUpper = false;
+        for (const char c : name) {
+            const auto letter = static_cast<unsigned char>(c);
+            if (letter >= 128 || !std::isalnum(letter)) {
+                finish();
+                wasUpper = false;
+                continue;
+            }
+            const bool upper = std::isupper(letter);
+            if (!token.empty() && (digit(token.back()) != digit(c) || (upper && !wasUpper))) finish();
+            token += static_cast<char>(std::tolower(letter));
+            wasUpper = upper;
+        }
+        finish();
+        const bool anyLong = std::any_of(tokens.begin(), tokens.end(), [&](const std::string& entry) { return entry.size() > 2 && !digit(entry[0]); });
+        numbered = anyLong && std::any_of(tokens.begin(), tokens.end(), [&](const std::string& entry) { return digit(entry[0]); });
+
+        std::vector<List> spoken;
+        for (const std::string& entry : tokens) {
+            if (spoken.size() >= 5) break;
+            if (digit(entry[0])) {
+                if (!anyLong) for (const std::string& word : Split(Number(std::atoi(entry.substr(0, 4).c_str())))) spoken.push_back({word});
+            } else if (anyLong && entry.size() < 3 && entry.find_first_of("aeiouy") == std::string::npos) {
+                continue;
+            } else if (words.Has(entry) || (entry.size() > 2 && entry.find_first_of("aeiouy") != std::string::npos)) {
+                Sounds(entry, spoken);
+            } else if (entry.size() < 5) {
+                for (const char c : entry) if (words.Has(std::string_view(&c, 1))) spoken.push_back({std::string(1, c)});
+            }
+        }
+        for (List& choices : spoken) if (Contains(choices, "bot")) choices.push_back("boat");
+        const bool heard = !spoken.empty();
+        called = heard ? std::move(spoken) : std::vector<List>{{"burger"}, {"bot", "boat"}};
+        return heard;
+    }
+
+    std::string Brain::WakeWords() const {
+        List list;
+        for (const List& choices : called) list.push_back(choices.front());
+        return Join(list);
+    }
+
+    bool Brain::Called(const List& said, std::size_t& start, std::size_t& end) const {
+        const auto same = [&](std::size_t part, std::size_t at) { return Contains(called[part], said[at]) || Contains(called[part], Single(said[at])); };
+        const auto numberWord = [](const std::string& word) { return kTens.contains(word) || word == "hundred" || word == "thousand" || std::find(std::begin(kNumbers), std::end(kNumbers), word) != std::end(kNumbers); };
+        const auto special = [&](const std::string& word) {
+            return word.size() > 3 && !Useful(word) && !numberWord(word) && !kFiller.contains(word) && !kSpawnWords.contains(word) && !kGoWords.contains(word) && !kCleanWords.contains(word) && !kAskWords.contains(word) &&
+                   !kRandomWords.contains(word) && !kAgainWords.contains(word) && !kPointWords.contains(word);
+        };
+        const auto greeted = [&](std::size_t at) { return at == 0 || Any({said[at - 1]}, {"hey", "okay", "hi", "hello"}); };
+        const auto polite = [](const std::string& word) { return word == "please" || word == "now"; };
+        const auto found = [&](std::size_t at, std::size_t size) {
+            start = at;
+            end = at + size;
+            while (numbered && end < said.size() && numberWord(said[end])) ++end;
+            return true;
+        };
+        const bool distinct = std::all_of(called[0].begin(), called[0].end(), special);
+        for (std::size_t i = said.size(); i-- > 0;) {
+            if (i + called.size() > said.size()) continue;
+            bool whole = true;
+            for (std::size_t part = 0; part < called.size() && whole; ++part) whole = same(part, i + part);
+            if (!whole) continue;
+            const bool about = i > 0 && Any({said[i - 1]}, {"to", "for", "give", "bring", "hi", "hello", "bye"}) && !Player(List(said.begin() + static_cast<std::ptrdiff_t>(i), said.begin() + static_cast<std::ptrdiff_t>(i + called.size())), 0.6f).empty();
+            if (about) continue;
+            const bool last = std::all_of(said.begin() + static_cast<std::ptrdiff_t>(i + 1), said.end(), polite) && i > 0 && !kFiller.contains(said[i - 1]) && !kSpawnWords.contains(said[i - 1]) && !Modifies(said[i - 1]) && !numberWord(said[i - 1]);
+            if (called.size() > 1 || distinct || greeted(i) || last) return found(i, called.size());
+        }
+        if (called.size() < 2 || !distinct) return false;
+        for (std::size_t i = 0; i < said.size(); ++i) if (Contains(called[0], said[i]) && greeted(i)) return found(i, 1);
+        return false;
+    }
+
     void Brain::SetPlayers(const List& names) {
         std::map<std::string, std::vector<List>> next;
         for (const std::string& name : names) {
@@ -538,26 +657,7 @@ namespace Hamburbur::BotBrain {
             }
 
             std::vector<List> spoken;
-            for (const std::string& entry : tokens) {
-                if (words.Has(entry)) {
-                    spoken.push_back({entry});
-                    continue;
-                }
-                std::size_t cut = 0;
-                for (std::size_t i = entry.size() > 5 ? entry.size() - 3 : 0; i >= 3; --i) {
-                    if (words.Has(std::string_view(entry).substr(0, i)) && words.Has(std::string_view(entry).substr(i))) {
-                        cut = i;
-                        break;
-                    }
-                }
-                if (cut > 0) {
-                    spoken.push_back({entry.substr(0, cut)});
-                    spoken.push_back({entry.substr(cut)});
-                    continue;
-                }
-                List close = words.Nearest(entry);
-                if (!close.empty()) spoken.push_back(std::move(close));
-            }
+            for (const std::string& entry : tokens) Sounds(entry, spoken);
             next[name] = std::move(spoken);
         }
         players = std::move(next);
@@ -584,7 +684,15 @@ namespace Hamburbur::BotBrain {
     }
 
     List Brain::Phrases() const {
-        std::set<std::string> phrases = {"burger bot", "hey burger bot", "okay burger bot", "[unk]"};
+        std::set<std::string> phrases = {"[unk]"};
+        List names = {""};
+        for (const List& choices : called) {
+            List longer;
+            for (const std::string& start : names) for (const std::string& word : choices) if (longer.size() < 24) longer.push_back(start + (start.empty() ? "" : " ") + word);
+            names = std::move(longer);
+        }
+        for (const std::string& name : names) for (const char* before : {"", "hey ", "okay "}) phrases.insert(before + name);
+        for (const List& choices : called) phrases.insert(choices.begin(), choices.end());
         const auto add = [&](const std::string& phrase) {
             const List parts = Split(phrase);
             if (!parts.empty() && std::all_of(parts.begin(), parts.end(), [&](const std::string& word) { return words.Has(word); })) phrases.insert(phrase);
@@ -600,7 +708,8 @@ namespace Hamburbur::BotBrain {
                                    "what's on the menu", "say hi to", "say hello to", "say bye to", "blue star", "roast blue star", "do you like blue star", "are you better than blue star", "say sorry to blue star", "be nice to blue star", "be friends with", "peace", "who made you", "what's your github", "git hub", "github link", "what's your discord", "discord link", "the link", "links", "download", "website", "source code", "contact", "where can i get this menu", "mod menu", "how old are you", "how are you", "are you a robot", "are you real", "are you human",
                                    "i love you", "i hate you", "good bot", "bad bot", "good job", "you're stupid", "you're dumb", "you're cool", "awesome", "goodbye", "bye", "good morning", "good night",
                                    "tell me a fact", "sing a song", "should i", "will i", "am i", "is it", "does", "did", "give everyone a", "everybody", "someone", "nearest player", "closest player", "random player",
-                                   "something to eat", "something to drink", "i'm hungry", "i'm thirsty", "i'm bored", "for", "on", "couple of", "a dozen", "pair of", "hundred", "any", "whatever", "hand me a", "in", "instead"}) add(phrase);
+                                   "something to eat", "something to drink", "i'm hungry", "i'm thirsty", "i'm bored", "for", "on", "couple of", "a dozen", "pair of", "hundred", "any", "whatever", "hand me a", "in", "instead",
+                                   "giveaway", "giveaways", "giveaway bag", "giveaway bags", "a giveaway bag", "do a giveaway", "start a giveaway", "host a giveaway", "give away", "bag", "bags", "hundred and fifty", "two hundred and fifty"}) add(phrase);
         for (const char* number : kNumbers) add(number);
         for (const auto& [name, value] : kTens) add(name);
         for (const auto& [name, hue] : kColours) add(name);
@@ -628,6 +737,7 @@ namespace Hamburbur::BotBrain {
         const bool verb = AnyOf(said, kSpawnWords) || AnyOf(said, kGoWords);
 
         if (has({"nevermind", "cancel"}) || all({"never", "mind"}) || (has({"don't", "never"}) && verb)) return {Wish::Cancel};
+        if (Giveaway(said)) return {};
         if (has({"discord", "contact"})) return {Wish::Discord};
         if (has({"github", "link", "links", "download", "website"}) || all({"git", "hub"}) || all({"source", "code"})) return {Wish::GitHub};
         if (has({"menu"}) && has({"get", "this", "your", "mod"}) && !has({"what's", "on"})) return {Wish::GitHub};
@@ -749,6 +859,14 @@ namespace Hamburbur::BotBrain {
             said[i] = "tp";
             said.erase(said.begin() + static_cast<std::ptrdiff_t>(i) + 1);
         }
+        for (std::size_t i = 0; i + 1 < said.size(); ++i) {
+            if (said[i] == "give" && said[i + 1] == "away") {
+                said[i] = "giveaway";
+                said.erase(said.begin() + static_cast<std::ptrdiff_t>(i) + 1);
+            } else if (i > 0 && said[i] == "and" && said[i - 1] == "hundred" && (kTens.contains(said[i + 1]) || std::find(std::begin(kNumbers), std::end(kNumbers), said[i + 1]) != std::end(kNumbers))) {
+                said.erase(said.begin() + static_cast<std::ptrdiff_t>(i));
+            }
+        }
         for (std::size_t i = 0; i < said.size(); ++i) {
             if (const auto same = kSame.find(said[i]); same != kSame.end()) said[i] = same->second;
             if (said[i] == "have" && i > 0 && said[i - 1] != "you") said[i] = "get";
@@ -756,23 +874,15 @@ namespace Hamburbur::BotBrain {
 
         std::size_t name = said.size();
         std::size_t after = said.size();
-        for (std::size_t i = said.size(); i-- > 0 && name == said.size();) {
-            if (Single(said[i]) != "burger" || i + 1 >= said.size() || !(Single(said[i + 1]) == "bot" || said[i + 1] == "boat")) continue;
-            name = i;
-            after = i + 2;
-        }
-        for (std::size_t i = 0; i < said.size() && name == said.size(); ++i) {
-            if (said[i] != "burger" || (i > 0 && said[i - 1] != "hey" && said[i - 1] != "okay" && said[i - 1] != "hi" && said[i - 1] != "hello")) continue;
-            name = i;
-            after = i + 1;
-        }
-        const bool named = name < said.size();
+        const bool named = Called(said, name, after);
         const Level level = named ? Level::Named : now < memory.awakeUntil ? Level::Awake : Level::Chat;
-        if (MentionsRival(said)) {
-            const auto verb = std::find_if(said.begin(), said.end(), [](const std::string& word) { return kSpawnWords.contains(word) || kGoWords.contains(word); });
-            const bool gift = verb != said.end() && verb + 2 < said.end() && kGiveWords.contains(*verb) && MentionsRival({verb[1], verb[2]});
-            if ((verb == said.end() || gift) && Player({"blue", "star"}, 0.6f).empty()) {
-                if (Any(said, {"sorry", "friends", "friend", "nice", "peace"})) return {{Wish::Truce, named ? "" : kOverheard}};
+        List rest(said.begin(), said.begin() + static_cast<std::ptrdiff_t>(name));
+        rest.insert(rest.end(), said.begin() + static_cast<std::ptrdiff_t>(after), said.end());
+        if (MentionsRival(rest)) {
+            const auto verb = std::find_if(rest.begin(), rest.end(), [](const std::string& word) { return kSpawnWords.contains(word) || kGoWords.contains(word); });
+            const bool gift = verb != rest.end() && verb + 2 < rest.end() && kGiveWords.contains(*verb) && MentionsRival({verb[1], verb[2]});
+            if ((verb == rest.end() || gift) && Player({"blue", "star"}, 0.6f).empty()) {
+                if (Any(rest, {"sorry", "friends", "friend", "nice", "peace"})) return {{Wish::Truce, named ? "" : kOverheard}};
                 return {{Wish::Beef, named ? "" : kOverheard}};
             }
         }

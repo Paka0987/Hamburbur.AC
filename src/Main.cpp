@@ -5,6 +5,7 @@
 
 #include "Core.hpp"
 #include "Game.hpp"
+#include "Giveaway.hpp"
 #include "HandMenu.hpp"
 #include "Kits.hpp"
 #include "Labels.hpp"
@@ -145,6 +146,7 @@ namespace {
         Runtime::Tick();
         HollowPurple::Tick();
         ItemMods::Tick();
+        Giveaway::Tick();
         Monsters::Tick();
         SpawnGuard::Tick();
         Domain::Tick();

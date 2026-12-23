@@ -40,14 +40,14 @@ namespace Hamburbur::Projectiles {
             const Vector3 path = hit.point - hand;
             if (path.magnitude() < 0.1f) return;
             const Vector3 direction = Vector3::Normalize(path);
-            ItemMods::SpawnMany(kSpacing, [&](Vector3 offset) { return Launch(hand + direction * 1.2f + offset, direction); }, true);
+            ItemMods::SpawnMany(kSpacing, [start = hand + direction * 1.2f, direction](Vector3 offset) { return Launch(start + offset, direction); }, true);
         }
 
         void SpawnInFront() {
             ::Transform* head = player->Head();
             const Vector3 direction = head->GetForward();
             const Vector3 centre = head->GetPosition() + direction * 2.0f;
-            ItemMods::SpawnMany(kSpacing, [&](Vector3 offset) { return Launch(centre + offset, direction); }, true);
+            ItemMods::SpawnMany(kSpacing, [centre, direction](Vector3 offset) { return Launch(centre + offset, direction); }, true);
         }
     }
 

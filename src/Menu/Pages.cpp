@@ -58,9 +58,15 @@ namespace Hamburbur::Pages {
             return row;
         }
 
+        Row AskRow(std::string label, std::string tooltip, Ask ask) {
+            Row row = ActionRow(std::move(label), std::move(tooltip), {});
+            row.ask = std::move(ask);
+            return row;
+        }
+
         Row LinkRow(const std::string& category, bool arrow) {
             Row row;
-            row.label = arrow ? category + " >" : category;
+            row.label = Label(category) + (arrow ? " >" : "");
             row.target = category;
             return row;
         }
@@ -142,7 +148,17 @@ namespace Hamburbur::Pages {
 
         std::vector<Row> BurgerBotRows() {
             std::vector<Row> rows = ModsWhere([](const Mod& mod) { return mod.category == Category::kBurgerBot; });
+            const std::string name = Config::BotName();
+            for (Row& row : rows) {
+                if (row.mod->name != Category::kBurgerBot) continue;
+                row.label = row.mod->available.load() ? name : name + " (N/A)";
+                if (row.mod->available.load()) row.tooltip = "Say \"" + name + ", spawn a banana\" or \"" + name + ", TP to me\"";
+            }
+            rows.push_back(AskRow("Change Bot Name", "Type any name, the bot answers to it and says it", {"Bot name", name, Config::SetBotName}));
+            if (name != Category::kBurgerBot) rows.push_back(ActionRow("Reset Bot Name", "Back to Burger Bot", [] { Config::SetBotName(""); }));
             rows.push_back(ActionRow("Status: " + BurgerBot::Status(), "What the bot is doing", {}));
+            const std::string wake = BurgerBot::WakeWords();
+            if (!wake.empty()) rows.push_back(ActionRow("Answers To: " + wake, "The words the bot listens for, say its name like this if it misses you", {}));
             const std::string heard = BurgerBot::LastHeard();
             if (!heard.empty()) rows.push_back(ActionRow("Heard: " + heard, "The last request it understood", {}));
             for (Setting* setting : {&Options::botVoice, &Options::botHearMe, &Options::botTeleport, &Options::botMonsters, &Options::botBeef, &Options::botMost, &Options::botWait}) rows.push_back(SettingRow(*setting));
@@ -151,9 +167,7 @@ namespace Hamburbur::Pages {
 
         std::vector<Row> ConfigRows() {
             std::vector<Row> rows;
-            Row name = ActionRow("Set Menu Name", "Type your own menu title", {});
-            name.asksName = true;
-            rows.push_back(std::move(name));
+            rows.push_back(AskRow("Set Menu Name", "Type your own menu title", {"Menu name", Config::MenuName(), Config::SetMenuName}));
             for (int preset = 1; preset <= 3; ++preset) {
                 const std::string number = std::to_string(preset);
                 rows.push_back(ActionRow("Save Preset " + number, "Stores every mod and setting", [preset] { Runtime::Post([preset] { Config::Save(preset); }); }));
@@ -278,6 +292,11 @@ namespace Hamburbur::Pages {
         for (const std::string& name : Children(category)) rows.push_back(LinkRow(name, mixed));
         Append(rows, Content(category));
         return rows;
+    }
+
+    std::string Label(const std::string& category) {
+        if (category == Category::kBurgerBot) return Config::BotName();
+        return category == Category::kBurgerBot + kSuffix ? Config::BotName() + kSuffix : category;
     }
 
     std::vector<Row> Search(const std::string& query) {

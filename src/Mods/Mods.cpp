@@ -8,6 +8,7 @@
 #include "BurgerBot.hpp"
 #include "Domain.hpp"
 #include "Emotes.hpp"
+#include "Giveaway.hpp"
 #include "Gun.hpp"
 #include "HollowPurple.hpp"
 #include "ItemMods.hpp"
@@ -433,7 +434,7 @@ namespace Hamburbur::Mods {
         std::string ItemId() { return Data::items[Options::item.Int()]; }
 
         void SpawnPickedItem(Vector3 position) {
-            ItemMods::SpawnMany(0.2f, [&](Vector3 offset) { return ItemMods::Spawn(ItemId(), position + offset, Quaternion()); });
+            ItemMods::SpawnMany(0.2f, [position, id = ItemId()](Vector3 offset) { return ItemMods::Spawn(id, position + offset, Quaternion()); });
         }
 
         void SpawnPickedMonster(Vector3 position) {
@@ -607,6 +608,7 @@ namespace Hamburbur::Mods {
         Weapons::Register();
         Protection::Register();
         ItemMods::Register();
+        Giveaway::Register();
         Projectiles::Register();
         Domain::Register();
         BlackHole::Register();

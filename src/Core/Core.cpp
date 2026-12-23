@@ -95,10 +95,16 @@ namespace Hamburbur {
     }
 
     void Setting::Step(int direction) {
-        float next = value.load() + step * static_cast<float>(direction);
+        const double now = Runtime::Now();
+        streak = kind == SettingKind::Integer && now - lastStep < 0.2 && direction == lastDirection ? streak + 1 : 0;
+        lastStep = now;
+        lastDirection = direction;
+        const float fast = (maximum - minimum) / step > 100.0f ? (streak > 30 ? 10.0f : streak > 10 ? 5.0f : 1.0f) : 1.0f;
+        const float current = value.load();
+        float next = current + step * fast * static_cast<float>(direction);
         const float slack = step * 0.01f;
-        if (next > maximum + slack) next = minimum;
-        if (next < minimum - slack) next = maximum;
+        if (next > maximum + slack) next = current < maximum - slack ? maximum : minimum;
+        if (next < minimum - slack) next = current > minimum + slack ? minimum : maximum;
         Set(next);
     }
 
@@ -219,16 +225,20 @@ namespace Hamburbur {
         Setting& itemSize = Integer("Item", "item_size", "Item Size % (0 = Normal)", 50, -100, 100, 10);
         Setting& randomSmallest = Integer("Item", "random_smallest", "Random Smallest Size %", -100, -100, 100, 10);
         Setting& randomLargest = Integer("Item", "random_largest", "Random Largest Size %", 100, -100, 100, 10);
-        Setting& itemAmount = Integer("Item", "item_amount", "Items Per Batch", 5, 1, 20);
+        Setting& itemAmount = Integer("Item", "item_amount", "Items Per Batch", 5, 1, 250);
         Setting& launchSpeed = Integer("Item", "launch_speed", "Item Launch Speed", 25, 5, 60, 5);
 
         Setting& spawnSpeed = Integer("Spawning", "spawn_speed", "Spawns Per Second", 3, 1, 10);
-        Setting& spawnAmount = Integer("Spawning", "spawn_amount", "Objects Per Spawn", 1, 1, 10);
-        Setting& itemLimit = Integer("Spawning", "item_limit", "Most Objects At Once", 40, 10, 100, 10);
+        Setting& spawnAmount = Integer("Spawning", "spawn_amount", "Objects Per Spawn", 1, 1, 250);
+        Setting& itemLimit = Integer("Spawning", "item_limit", "Most Objects At Once", 40, 10, 250, 10);
         Setting& projectileLimit = Integer("Spawning", "projectile_limit", "Most Projectiles At Once", 150, 50, 300, 50);
         Setting& projectileLife = Integer("Spawning", "projectile_life", "Projectile Lifetime (Seconds)", 5, 1, 30, 1);
         Setting& projectile = Choice("Spawning", "projectile", "Projectile", 0, {"Rocket", "Egg Rocket", "Shoe Rocket", "Spear Rocket", "Grenade", "Flare", "Rebar", "Explosive Egg", "Cluster Egg", "Random", "Snowball"});
         Setting& projectileSpeed = Integer("Spawning", "projectile_speed", "Projectile Speed", 30, 5, 100, 5);
+
+        Setting& giveawayBags = Integer("Giveaway", "giveaway_bags", "Bags Per Giveaway", 1, 1, 250);
+        Setting& giveawayItems = Integer("Giveaway", "giveaway_items", "Items In Each Bag", 30, 1, 30);
+        Setting& giveawayKind = Choice("Giveaway", "giveaway_kind", "Bag Items", 0, {"Rare Items", "Random Items", "Picked Item"});
 
         Setting& blockKills = Choice("Protection", "block_kills", "Block Kills", 2, {"From Players", "And In Safe Zones", "Everywhere"});
 
@@ -271,7 +281,7 @@ namespace Hamburbur {
         Setting& botTeleport = Toggle("Burger Bot", "bot_teleport", "Bot Can Teleport You", true);
         Setting& botMonsters = Toggle("Burger Bot", "bot_monsters", "Bot Can Spawn Monsters", false);
         Setting& botBeef = Toggle("Burger Bot", "bot_beef", "Bot Hates Blue Star", true);
-        Setting& botMost = Integer("Burger Bot", "bot_most", "Most Items Per Request", 5, 1, 20);
+        Setting& botMost = Integer("Burger Bot", "bot_most", "Most Items For Others", 5, 1, 250);
         Setting& botWait = Integer("Burger Bot", "bot_wait", "Seconds Between Requests", 3, 0, 30);
 
         Setting& layout = Choice("Laser Panel", "layout", "Layout", 0, {"Hamburbur Pages", "BUNI Tabs", "Sidebar"});

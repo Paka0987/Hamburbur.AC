@@ -88,6 +88,8 @@ namespace Hamburbur::Speech {
         std::map<void*, Stream> streams;
         std::vector<Heard> heard;
         std::vector<std::string> players;
+        std::string botName;
+        std::string wakeWords;
         int playersVersion = 0;
         std::string status = "Off";
         int ownStream = 0;
@@ -253,6 +255,7 @@ namespace Hamburbur::Speech {
             BotBrain::Brain brain(words);
             std::map<void*, Listener> listeners;
             std::string grammar;
+            std::string name;
             int version = -1;
             const auto drop = [&](Listener& listener) {
                 if (listener.recognizer) vosk.destroy(listener.recognizer);
@@ -268,11 +271,15 @@ namespace Hamburbur::Speech {
                 };
                 std::vector<Turn> turns;
                 std::optional<std::vector<std::string>> names;
+                std::string called;
                 int nextVersion = 0;
                 {
                     std::scoped_lock guard(lock);
                     nextVersion = playersVersion;
-                    if (nextVersion != version) names = players;
+                    if (nextVersion != version) {
+                        names = players;
+                        called = botName;
+                    }
                     const double now = Runtime::Now();
                     for (auto entry = streams.begin(); entry != streams.end();) {
                         if (now - entry->second.lastAudio > kForget) {
@@ -288,6 +295,13 @@ namespace Hamburbur::Speech {
                     }
                 }
                 if (names) {
+                    if (called != name) {
+                        name = called;
+                        const bool heard = brain.SetName(name);
+                        if (!heard) Runtime::Notify("Can't listen for " + name, "Call it Burger Bot when you talk to it");
+                        std::scoped_lock guard(lock);
+                        wakeWords = brain.WakeWords();
+                    }
                     brain.SetPlayers(*names);
                     grammar = nlohmann::json(brain.Phrases()).dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
                     version = nextVersion;
@@ -369,7 +383,7 @@ namespace Hamburbur::Speech {
                     heard.clear();
                 }
                 Say(problem.empty() ? "Off" : problem);
-                if (!problem.empty()) Runtime::Notify("Burger Bot", problem);
+                if (!problem.empty()) Runtime::Notify(Config::BotName(), problem);
                 while (!problem.empty() && wanted.load()) std::this_thread::sleep_for(std::chrono::milliseconds(200));
             }
         }
@@ -399,6 +413,18 @@ namespace Hamburbur::Speech {
         if (players == names) return;
         players = names;
         ++playersVersion;
+    }
+
+    void SetName(const std::string& name) {
+        std::scoped_lock guard(lock);
+        if (botName == name) return;
+        botName = name;
+        ++playersVersion;
+    }
+
+    std::string WakeWords() {
+        std::scoped_lock guard(lock);
+        return wakeWords;
     }
 
     void Own(const float* data, int count, int channels, int rate) { Push(&ownStream, true, data, count, channels, rate); }

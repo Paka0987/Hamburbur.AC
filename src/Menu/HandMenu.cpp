@@ -104,6 +104,7 @@ namespace Hamburbur::HandMenu {
 
         Typing typing = Typing::None;
         std::string typed;
+        Pages::Ask asking;
         bool capsLock = false;
         bool shift = false;
 
@@ -203,7 +204,10 @@ namespace Hamburbur::HandMenu {
         void Choose(const Row& row) {
             if (row.target == kSearch) OpenKeyboard(Typing::Search);
             else if (!row.target.empty()) SetCategory(row.target);
-            else if (row.asksName) OpenKeyboard(Typing::Name);
+            else if (row.ask) {
+                asking = *row.ask;
+                OpenKeyboard(Typing::Name);
+            }
             else if (row.click) row.click();
         }
 
@@ -370,7 +374,7 @@ namespace Hamburbur::HandMenu {
         void PressKey(const std::string& key) {
             const bool shifted = shift;
             if (key == "esc" || key == "enter") {
-                if (key == "enter" && typing == Typing::Name && !typed.empty()) Config::SetMenuName(typed);
+                if (key == "enter" && typing == Typing::Name && !typed.empty()) asking.done(typed);
                 typing = Typing::None;
                 wanted = false;
                 return;

@@ -10,7 +10,16 @@ namespace Hamburbur::Config {
         std::atomic<bool> dirty{false};
         double nextSave = 0.0;
         std::mutex nameLock;
-        std::string menuName = "Hamburbur.AC";
+        constexpr const char* kMenuName = "Hamburbur.AC";
+        constexpr const char* kBotName = "Burger Bot";
+        std::string menuName = kMenuName;
+        std::string botName = kBotName;
+
+        std::string Trimmed(const std::string& name, const char* fallback) {
+            const std::string text = name.substr(0, 32);
+            const auto first = text.find_first_not_of(' ');
+            return first == std::string::npos ? fallback : text.substr(first, text.find_last_not_of(' ') + 1 - first);
+        }
 
         std::filesystem::path File(int preset) {
             return Folder() / (preset == 0 ? std::string("config.json") : "preset" + std::to_string(preset) + ".json");
@@ -46,7 +55,20 @@ namespace Hamburbur::Config {
     void SetMenuName(const std::string& name) {
         {
             std::scoped_lock guard(nameLock);
-            menuName = name.substr(0, 32);
+            menuName = Trimmed(name, kMenuName);
+        }
+        MarkDirty();
+    }
+
+    std::string BotName() {
+        std::scoped_lock guard(nameLock);
+        return botName;
+    }
+
+    void SetBotName(const std::string& name) {
+        {
+            std::scoped_lock guard(nameLock);
+            botName = Trimmed(name, kBotName);
         }
         MarkDirty();
     }
@@ -54,6 +76,7 @@ namespace Hamburbur::Config {
     void Save(int preset) {
         nlohmann::json root;
         root["menu_name"] = MenuName();
+        root["bot_name"] = BotName();
         for (const auto& setting : Registry::Settings()) root["settings"][setting->key] = setting->value.load();
         for (const auto& mod : Registry::Mods()) {
             root["mods"][mod->name] = {{"enabled", mod->enabled.load()}, {"favourite", mod->favourite.load()}};
@@ -91,6 +114,7 @@ namespace Hamburbur::Config {
             return;
         }
         if (root.contains("menu_name") && root["menu_name"].is_string()) SetMenuName(root["menu_name"].get<std::string>());
+        if (root.contains("bot_name") && root["bot_name"].is_string()) SetBotName(root["bot_name"].get<std::string>());
         if (root.contains("settings") && root["settings"].is_object()) {
             const auto& values = root["settings"];
             for (const auto& setting : Registry::Settings()) {
@@ -123,7 +147,7 @@ namespace Hamburbur::Config {
                 setting->Set(setting->fallback);
             }
         }
-        SetMenuName("Hamburbur.AC");
+        SetMenuName(kMenuName);
     }
 
     void Tick() {

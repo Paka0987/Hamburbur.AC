@@ -4,6 +4,7 @@
 #include "Core.hpp"
 #include "Data.hpp"
 #include "Game.hpp"
+#include "Giveaway.hpp"
 #include "ItemMods.hpp"
 #include "Monsters.hpp"
 #include "Prefabs.hpp"
@@ -29,13 +30,17 @@ namespace Hamburbur::BurgerBot {
     using BotBrain::Wish;
 
     namespace {
-        constexpr const char* kName = "Burger Bot";
+        constexpr const char* kVoice = "Burger Bot";
         constexpr double kSpawnGap = 0.15;
+        constexpr double kFastGap = 0.025;
+        constexpr double kBagGap = 0.2;
+        constexpr std::size_t kManyOrders = 10;
+        constexpr int kMostForMe = 250;
         constexpr float kSpeakerRange = 3.0f;
         constexpr float kInFront = 0.9f;
         constexpr std::size_t kMostWaiting = 4;
         constexpr double kBeefGap = 25.0;
-        constexpr std::size_t kMostKept = 200;
+        constexpr std::size_t kMostKept = 250;
 
         struct Other {
             Ref<NetPlayer> player;
@@ -48,6 +53,7 @@ namespace Hamburbur::BurgerBot {
             int hue = -1;
             float size = 0.0f;
             int batch = 0;
+            bool gift = false;
         };
 
         struct Job {
@@ -75,17 +81,20 @@ namespace Hamburbur::BurgerBot {
         std::mutex textLock;
         std::string lastHeard;
 
-        void Speak(const std::string& text) {
+        void Speak(std::string text) {
             if (text.empty()) return;
+            constexpr std::string_view mark = "{name}";
+            for (std::size_t at = text.find(mark); at != std::string::npos; at = text.find(mark)) text.replace(at, mark.size(), Config::BotName());
             lastSaid = text;
-            if (!Options::botVoice.On() || !SoundBoard::FreeFor(kName)) {
-                Runtime::Notify(kName, text);
+            if (!Options::botVoice.On() || !SoundBoard::FreeFor(kVoice)) {
+                Runtime::Notify(Config::BotName(), text);
                 return;
             }
             std::thread([text] {
                 const std::vector<std::int16_t> speech = RobotVoice::Say(text);
+                if (speech.empty()) return Runtime::Notify(Config::BotName(), text);
                 Speech::Deafen(static_cast<double>(speech.size()) / RobotVoice::kRate + 0.5);
-                SoundBoard::PlaySamples(kName, speech, RobotVoice::kRate);
+                SoundBoard::PlaySamples(kVoice, speech, RobotVoice::kRate);
             }).detach();
         }
 
@@ -241,21 +250,22 @@ namespace Hamburbur::BurgerBot {
                 places.push_back(head);
             }
             const std::vector<std::string> choices = random ? (request.target.empty() ? Data::items : BotBrain::Choices(request.target)) : std::vector<std::string>{};
-            const int count = std::min(request.count, Options::botMost.Int());
+            const bool bag = request.target == BotBrain::kGiveawayBag;
+            const int count = std::min(request.count, job.mine && !gift ? kMostForMe : Options::botMost.Int());
             std::string id = request.target;
             for (::Transform* place : places) {
                 const Vector3 centre = Before(place);
                 for (int i = 0; i < (places.size() > 1 ? 1 : count); ++i) {
                     if (random) id = Choose(choices, gift);
                     if (id.empty()) return problem = "Sorry, I am out of those.", "";
-                    const float angle = static_cast<float>(orders.size()) * 2.4f;
-                    const float radius = places.size() > 1 ? 0.0f : 0.18f * std::sqrt(static_cast<float>(orders.size()));
-                    orders.push_back({id, centre + Vector3(std::cos(angle) * radius, 0.1f, std::sin(angle) * radius), request.hue, request.size, batch});
+                    const Vector3 offset = places.size() > 1 ? Vector3() : ItemMods::Pile(static_cast<int>(orders.size())) * (bag ? 2.0f : 1.0f);
+                    orders.push_back({id, centre + offset + Vector3(0.0f, 0.1f, 0.0f), request.hue, request.size, batch, gift});
                 }
             }
             if (request.count > count && places.size() == 1) problem = "I can only make " + BotBrain::Number(count) + " at once.";
-            const std::string name = Style(request) + (random && count > 1 ? "surprise" : BotBrain::SpokenItem(id));
-            if (places.size() > 1) return "one " + (random ? Style(request) + "surprise" : name) + " for everyone";
+            const std::string style = bag ? "" : Style(request);
+            const std::string name = style + (random && count > 1 ? "surprise" : BotBrain::SpokenItem(id));
+            if (places.size() > 1) return "one " + (random ? style + "surprise" : name) + " for everyone";
             return BotTalk::Count(count, name) + (gift ? " for " + request.player : "");
         }
 
@@ -349,7 +359,7 @@ namespace Hamburbur::BurgerBot {
                 lastHeard = heard.text;
             }
             Other* speaker = heard.mine ? nullptr : Speaker(heard);
-            Runtime::Notify(kName, (heard.mine ? "You" : speaker ? speaker->name : "Someone") + ": " + heard.text);
+            Runtime::Notify(Config::BotName(), (heard.mine ? "You" : speaker ? speaker->name : "Someone") + ": " + heard.text);
             ::Transform* head = HeadOf(speaker);
             if (!head) head = player->Head();
 
@@ -378,14 +388,16 @@ namespace Hamburbur::BurgerBot {
         void SpawnNext() {
             const double now = Runtime::Now();
             if (orders.empty() || now < nextSpawn) return;
-            nextSpawn = now + kSpawnGap;
             const Order order = std::move(orders.front());
             orders.pop_front();
+            const bool bag = order.id == BotBrain::kGiveawayBag;
+            nextSpawn = now + (bag ? kBagGap : orders.size() > kManyOrders ? kFastGap : kSpawnGap);
             const bool styled = order.hue >= 0 || order.size != 0.0f;
-            ::Component* item = styled ? ItemMods::SpawnStyled(order.id, order.place, Quaternion(), std::max(order.hue, 0), order.hue >= 0 ? 127 : 0, order.size)
+            ::Component* item = bag ? Giveaway::Spawn(order.place, order.gift)
+                              : styled ? ItemMods::SpawnStyled(order.id, order.place, Quaternion(), std::max(order.hue, 0), order.hue >= 0 ? 127 : 0, order.size)
                                        : ItemMods::Spawn(order.id, order.place, Quaternion());
             if (!item) return orders.clear();
-            ItemMods::Hold(item);
+            if (!bag) ItemMods::Hold(item, true);
             auto entry = std::make_unique<Made>();
             entry->item.Set(item);
             entry->batch = order.batch;
@@ -414,6 +426,7 @@ namespace Hamburbur::BurgerBot {
             others.push_back(std::move(other));
         }
         std::sort(names.begin(), names.end());
+        Speech::SetName(Config::BotName());
         Speech::SetPlayers(names);
     }
 
@@ -426,7 +439,7 @@ namespace Hamburbur::BurgerBot {
         } catch (const std::exception& error) {
             orders.clear();
             line.clear();
-            Runtime::Notify(kName, error.what());
+            Runtime::Notify(Config::BotName(), error.what());
         }
     }
 
@@ -437,10 +450,12 @@ namespace Hamburbur::BurgerBot {
         return lastHeard;
     }
 
+    std::string WakeWords() { return mod && mod->enabled.load() ? Speech::WakeWords() : std::string(); }
+
     void Register() {
-        mod = &Registry::AddToggle(Category::kBurgerBot, kName, "Say \"Burger Bot, spawn a banana\" or \"Burger Bot, TP to me\"", [] {}, [] { Speech::Start(); }, Close);
+        mod = &Registry::AddToggle(Category::kBurgerBot, Category::kBurgerBot, "Say \"Burger Bot, spawn a banana\" or \"Burger Bot, TP to me\"", [] {}, [] { Speech::Start(); }, Close);
         mod->supported = [] { return ItemMods::CanSpawn() && Speech::CanHear(); };
-        Registry::AddButton(Category::kBurgerBot, "Test Voice", "Burger Bot introduces itself through your mic",
-                            [] { Speak("Hello, I am Burger Bot. Say Burger Bot, and then what you want."); });
+        Registry::AddButton(Category::kBurgerBot, "Test Voice", "The bot introduces itself through your mic",
+                            [] { Speak("Hello, I am {name}. Say {name}, and then what you want."); });
     }
 }

@@ -22,6 +22,9 @@ namespace Hamburbur {
         float fallback;
         std::vector<std::string> options;
         std::atomic<float> value;
+        double lastStep = 0.0;
+        int lastDirection = 0;
+        int streak = 0;
 
         Setting(std::string key, std::string label, std::string group, SettingKind kind,
                 float fallback, float minimum, float maximum, float step,
@@ -102,6 +105,8 @@ namespace Hamburbur {
         void ResetLook();
         std::string MenuName();
         void SetMenuName(const std::string& name);
+        std::string BotName();
+        void SetBotName(const std::string& name);
     }
 
     namespace Options {
@@ -228,6 +233,9 @@ namespace Hamburbur {
         extern Setting& projectileLimit;
         extern Setting& projectileLife;
         extern Setting& projectileSpeed;
+        extern Setting& giveawayBags;
+        extern Setting& giveawayItems;
+        extern Setting& giveawayKind;
         extern Setting& blockKills;
         extern Setting& domainItem;
         extern Setting& domainColour;
