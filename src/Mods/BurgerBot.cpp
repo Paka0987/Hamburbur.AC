@@ -84,7 +84,8 @@ namespace Hamburbur::BurgerBot {
         void Speak(std::string text) {
             if (text.empty()) return;
             constexpr std::string_view mark = "{name}";
-            for (std::size_t at = text.find(mark); at != std::string::npos; at = text.find(mark)) text.replace(at, mark.size(), Config::BotName());
+            const std::string name = Config::BotName();
+            for (std::size_t at = text.find(mark); at != std::string::npos; at = text.find(mark, at + name.size())) text.replace(at, mark.size(), name);
             lastSaid = text;
             if (!Options::botVoice.On() || !SoundBoard::FreeFor(kVoice)) {
                 Runtime::Notify(Config::BotName(), text);
