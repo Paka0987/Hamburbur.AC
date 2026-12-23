@@ -250,6 +250,7 @@ namespace Hamburbur {
         Setting& botHearMe = Toggle("Burger Bot", "bot_hear_me", "Bot Listens To You Too", true);
         Setting& botTeleport = Toggle("Burger Bot", "bot_teleport", "Bot Can Teleport You", true);
         Setting& botMonsters = Toggle("Burger Bot", "bot_monsters", "Bot Can Spawn Monsters", false);
+        Setting& botBeef = Toggle("Burger Bot", "bot_beef", "Bot Hates Blue Star", true);
         Setting& botMost = Integer("Burger Bot", "bot_most", "Most Items Per Request", 5, 1, 20);
         Setting& botWait = Integer("Burger Bot", "bot_wait", "Seconds Between Requests", 3, 0, 30);
 

@@ -115,7 +115,7 @@ namespace Hamburbur::Pages {
             rows.push_back(ActionRow("Status: " + BurgerBot::Status(), "What the bot is doing", {}));
             const std::string heard = BurgerBot::LastHeard();
             if (!heard.empty()) rows.push_back(ActionRow("Heard: " + heard, "The last request it understood", {}));
-            for (Setting* setting : {&Options::botVoice, &Options::botHearMe, &Options::botTeleport, &Options::botMonsters, &Options::botMost, &Options::botWait}) rows.push_back(SettingRow(*setting));
+            for (Setting* setting : {&Options::botVoice, &Options::botHearMe, &Options::botTeleport, &Options::botMonsters, &Options::botBeef, &Options::botMost, &Options::botWait}) rows.push_back(SettingRow(*setting));
             return rows;
         }
 

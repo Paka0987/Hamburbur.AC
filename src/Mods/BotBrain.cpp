@@ -371,6 +371,11 @@ namespace Hamburbur::BotBrain {
             return request;
         }
 
+        bool MentionsRival(const List& said) {
+            for (std::size_t i = 0; i + 1 < said.size(); ++i) if (said[i] == "blue" && Single(said[i + 1]) == "star") return true;
+            return false;
+        }
+
         bool Failed(const Request& request) {
             switch (request.wish) {
                 case Wish::None: case Wish::Confused: case Wish::UnknownItem: case Wish::UnknownPlayer: case Wish::Maybe: case Wish::AskItem: case Wish::AskPlayer: return true;
@@ -592,7 +597,7 @@ namespace Hamburbur::BotBrain {
                                    "delete it", "delete that", "delete everything", "clean up", "get rid of", "undo", "remove", "never mind", "nevermind", "cancel", "don't", "yeah", "yep", "sure", "nope",
                                    "where is", "where's", "where are you", "who is here", "who's here", "how many players", "how many people", "what time is it", "flip a coin", "roll a dice", "pick a number",
                                    "plus", "minus", "times", "what is my name", "what's my name", "who am i", "what's your name", "what did you say", "say that again", "repeat that", "do you have a", "what do you have",
-                                   "what's on the menu", "say hi to", "say hello to", "say bye to", "who made you", "what's your github", "git hub", "github link", "what's your discord", "discord link", "the link", "links", "download", "website", "source code", "contact", "where can i get this menu", "mod menu", "how old are you", "how are you", "are you a robot", "are you real", "are you human",
+                                   "what's on the menu", "say hi to", "say hello to", "say bye to", "blue star", "roast blue star", "do you like blue star", "are you better than blue star", "say sorry to blue star", "be nice to blue star", "be friends with", "peace", "who made you", "what's your github", "git hub", "github link", "what's your discord", "discord link", "the link", "links", "download", "website", "source code", "contact", "where can i get this menu", "mod menu", "how old are you", "how are you", "are you a robot", "are you real", "are you human",
                                    "i love you", "i hate you", "good bot", "bad bot", "good job", "you're stupid", "you're dumb", "you're cool", "awesome", "goodbye", "bye", "good morning", "good night",
                                    "tell me a fact", "sing a song", "should i", "will i", "am i", "is it", "does", "did", "give everyone a", "everybody", "someone", "nearest player", "closest player", "random player",
                                    "something to eat", "something to drink", "i'm hungry", "i'm thirsty", "i'm bored", "for", "on", "couple of", "a dozen", "pair of", "hundred", "any", "whatever", "hand me a", "in", "instead"}) add(phrase);
@@ -763,6 +768,14 @@ namespace Hamburbur::BotBrain {
         }
         const bool named = name < said.size();
         const Level level = named ? Level::Named : now < memory.awakeUntil ? Level::Awake : Level::Chat;
+        if (MentionsRival(said)) {
+            const auto verb = std::find_if(said.begin(), said.end(), [](const std::string& word) { return kSpawnWords.contains(word) || kGoWords.contains(word); });
+            const bool gift = verb != said.end() && verb + 2 < said.end() && kGiveWords.contains(*verb) && MentionsRival({verb[1], verb[2]});
+            if ((verb == said.end() || gift) && Player({"blue", "star"}, 0.6f).empty()) {
+                if (Any(said, {"sorry", "friends", "friend", "nice", "peace"})) return {{Wish::Truce, named ? "" : kOverheard}};
+                return {{Wish::Beef, named ? "" : kOverheard}};
+            }
+        }
         if (level == Level::Chat && now >= memory.chatUntil) return {};
         if (named) {
             List before(said.begin(), said.begin() + static_cast<std::ptrdiff_t>(name));
@@ -834,7 +847,7 @@ namespace Hamburbur::BotBrain {
             }
             if (clear) break;
         }
-        if (chosen.empty()) return {};
+        if (chosen.empty() || chosen.front().target == kOverheard) return chosen;
 
         memory.awakeUntil = 0.0;
         memory.guessUntil = 0.0;

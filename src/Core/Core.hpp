@@ -244,6 +244,7 @@ namespace Hamburbur {
         extern Setting& botHearMe;
         extern Setting& botTeleport;
         extern Setting& botMonsters;
+        extern Setting& botBeef;
         extern Setting& botMost;
         extern Setting& botWait;
 

@@ -13,6 +13,7 @@
 #include "Speech.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <ctime>
@@ -33,6 +34,7 @@ namespace Hamburbur::BurgerBot {
         constexpr float kSpeakerRange = 3.0f;
         constexpr float kInFront = 0.9f;
         constexpr std::size_t kMostWaiting = 4;
+        constexpr double kBeefGap = 25.0;
         constexpr std::size_t kMostKept = 200;
 
         struct Other {
@@ -68,6 +70,7 @@ namespace Hamburbur::BurgerBot {
         int batch = 0;
         double nextSpawn = 0.0;
         double nextRequest = 0.0;
+        double nextBeef = 0.0;
         Mod* mod = nullptr;
         std::mutex textLock;
         std::string lastHeard;
@@ -325,8 +328,22 @@ namespace Hamburbur::BurgerBot {
             }
         }
 
+        bool Rival(const Other* other) {
+            std::string letters;
+            if (other) for (const char c : other->name) if (std::isalpha(static_cast<unsigned char>(c))) letters += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            return letters.find("bluestar") != std::string::npos;
+        }
+
         void Handle(const Speech::Heard& heard) {
             if (heard.requests.empty()) return;
+            const bool rival = !heard.mine && Options::botBeef.On() && Rival(Speaker(heard));
+            const bool overheard = heard.requests.front().target == BotBrain::kOverheard;
+            if (rival || overheard) {
+                const double now = Runtime::Now();
+                if (!Options::botBeef.On() || now < nextBeef) return;
+                nextBeef = now + kBeefGap;
+                return Speak(BotTalk::Chat({rival ? Wish::Beef : heard.requests.front().wish}));
+            }
             {
                 std::scoped_lock guard(textLock);
                 lastHeard = heard.text;

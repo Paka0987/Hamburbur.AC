@@ -56,6 +56,7 @@ Turn on **Burger Bot** and people near you can ask it for things by voice:
 - "Give me something to eat", "a random sword" or "do you have a jetpack"
 - "Where is Bob", "who is here", "what time is it", "what is two plus three", "flip a coin", "tell me a joke"
 - "What's your GitHub" or "what's your Discord" says where to get the menu and who to contact
+- "Roast Blue Star" or "do you like Blue Star". He has beef with that bot and also butts in when he hears the name, at most once every 25 seconds. Turn off **Bot Hates Blue Star** to stop that.
 - "Delete that", "clean up", "go back", "be quiet"
 
 For about 14 seconds after an answer you can follow up without saying his name: "another one", "make it bigger", "two more", "same but blue". If he is not sure he asks, and you can answer "yes" or "no". Requests made while he is busy wait in line.
