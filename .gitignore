@@ -1,0 +1,11 @@
+/build/
+/out/
+/.cxx/
+/*.so
+/*.apk
+/.idea/
+/.vs/
+/.vscode/
+*.log
+.DS_Store
+Thumbs.db

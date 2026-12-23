@@ -1,0 +1,1 @@
+To use these sounds find your folder that contains your soundbaord sounds and add these files

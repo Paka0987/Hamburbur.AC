@@ -1,0 +1,263 @@
+#include "Pages.hpp"
+#include "Categories.hpp"
+#include "Mods.hpp"
+#include "Sound.hpp"
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <iterator>
+
+namespace Hamburbur::Pages {
+    namespace {
+        const std::string kEnabled = "Enabled Mods";
+        const std::string kModSettings = "Mod Settings";
+        const std::string kConfig = "Config";
+        const std::string kCredits = "Credits";
+        const std::string kSuffix = " Settings";
+
+        std::string Lower(std::string text) {
+            for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            return text;
+        }
+
+        bool Contains(const std::string& text, const std::string& wanted) { return Lower(text).find(wanted) != std::string::npos; }
+
+        Row ModRow(Mod& mod) {
+            Row row;
+            row.label = mod.available.load() ? mod.name : mod.name + " (N/A)";
+            row.tooltip = mod.available.load() ? mod.description : "Not in this game version";
+            row.active = mod.enabled.load();
+            row.fixed = mod.type == ModType::Fixed;
+            row.mod = &mod;
+            row.click = [&mod] { Runtime::Press(mod); };
+            return row;
+        }
+
+        Row SettingRow(Setting& setting) {
+            Row row;
+            row.label = setting.label;
+            row.setting = &setting;
+            if (setting.kind == SettingKind::Toggle) {
+                row.fixed = false;
+                row.active = setting.On();
+                row.click = [&setting] { setting.Set(setting.On() ? 0.0f : 1.0f); };
+            }
+            return row;
+        }
+
+        Row ActionRow(std::string label, std::string tooltip, std::function<void()> click) {
+            Row row;
+            row.label = std::move(label);
+            row.tooltip = std::move(tooltip);
+            row.click = std::move(click);
+            return row;
+        }
+
+        Row LinkRow(const std::string& category, bool arrow) {
+            Row row;
+            row.label = arrow ? category + " >" : category;
+            row.target = category;
+            return row;
+        }
+
+        template <typename Test>
+        std::vector<Row> ModsWhere(Test test) {
+            std::vector<Row> rows;
+            for (const auto& mod : Registry::Mods()) if (test(*mod)) rows.push_back(ModRow(*mod));
+            return rows;
+        }
+
+        std::vector<Row> PickRows(Setting& setting, const std::string& tooltip, const std::string& wanted = "") {
+            std::vector<Row> rows;
+            for (int i = 0; i < static_cast<int>(setting.options.size()); ++i) {
+                if (!wanted.empty() && !Contains(setting.options[i], wanted)) continue;
+                Row row = ActionRow(setting.options[i], tooltip, [&setting, i] { setting.Set(static_cast<float>(i)); });
+                row.fixed = false;
+                row.active = setting.Int() == i;
+                rows.push_back(std::move(row));
+            }
+            return rows;
+        }
+
+        std::vector<Row> PlayerRows() {
+            std::vector<Row> rows;
+            for (const PlayerEntry& entry : Runtime::Players()) {
+                char distance[24];
+                std::snprintf(distance, sizeof distance, " (%.0f m)", entry.distance);
+                const float x = entry.position[0];
+                const float y = entry.position[1];
+                const float z = entry.position[2];
+                rows.push_back(ActionRow(entry.name + distance, "Teleport yourself to this player", [x, y, z] {
+                    Runtime::Post([x, y, z] { Hamburbur::Mods::TeleportTo(x, y, z); });
+                }));
+            }
+            return rows;
+        }
+
+        std::vector<Row> ConfigRows() {
+            std::vector<Row> rows;
+            Row name = ActionRow("Set Menu Name", "Type your own menu title", {});
+            name.asksName = true;
+            rows.push_back(std::move(name));
+            for (int preset = 1; preset <= 3; ++preset) {
+                const std::string number = std::to_string(preset);
+                rows.push_back(ActionRow("Save Preset " + number, "Stores every mod and setting", [preset] { Runtime::Post([preset] { Config::Save(preset); }); }));
+                rows.push_back(ActionRow("Load Preset " + number, "Restores every mod and setting", [preset] { Runtime::Post([preset] { Config::Load(preset); }); }));
+            }
+            rows.push_back(ActionRow("Reset Look", "Theme, menu and animation back to default", [] { Runtime::Post([] { Config::ResetLook(); }); }));
+            rows.push_back(ActionRow("Disable All Mods", "Turns every mod off", [] { Runtime::DisableAll(); }));
+            return rows;
+        }
+
+        std::vector<Row> SoundRows() {
+            std::vector<Row> rows;
+            for (const std::string& name : SoundBoard::Names()) {
+                Row row = ActionRow(name, "Plays this sound", [name] { SoundBoard::Toggle(name); });
+                row.fixed = false;
+                row.active = SoundBoard::Playing(name);
+                rows.push_back(std::move(row));
+            }
+            if (rows.empty()) rows.push_back(ActionRow("No sounds yet", "Copy sound files to the Sounds folder, then reload", [] { SoundBoard::ShowFolder(); }));
+            rows.push_back(ActionRow("Stop Sound", "Stops the sound that is playing", [] { SoundBoard::Stop(); }));
+            rows.push_back(ActionRow("Reload Sounds", "Looks for new files in the Sounds folder", [] { SoundBoard::Reload(); }));
+            rows.push_back(SettingRow(Options::boardMic));
+            rows.push_back(SettingRow(Options::boardHear));
+            rows.push_back(SettingRow(Options::boardVolume));
+            return rows;
+        }
+
+        std::vector<Row> CreditRows() {
+            return {
+                    ActionRow("Port by Silly", "Ported the menu to Animal Company", {}),
+                    ActionRow("Mods by Rain.lol", "Made the mods", {}),
+                    ActionRow("Hamburbur by ZlothY", "Made the original Hamburbur menu", {}),
+            };
+        }
+
+        bool IsPage(const std::string& name) {
+            for (const char* page : {Category::kItemList, Category::kMonsterList, Category::kPrefabList, Category::kPlayers, Category::kSoundBoard}) {
+                if (name == page) return true;
+            }
+            return false;
+        }
+
+        bool HasContent(const std::string& name) {
+            if (IsPage(name)) return true;
+            const auto& mods = Registry::Mods();
+            if (std::any_of(mods.begin(), mods.end(), [&](const auto& mod) { return mod->category == name; })) return true;
+            return std::any_of(std::begin(Category::kLayout), std::end(Category::kLayout),
+                               [&](const Category::Place& place) { return name == place.parent && HasContent(place.name); });
+        }
+
+        struct Page {
+            std::string name;
+            std::string parent;
+        };
+
+        std::vector<Page> BuildTree() {
+            std::vector<Page> tree{{kSettings, kMain}, {kEnabled, kMain}, {kFavourites, kMain}};
+            const auto listed = [&](const std::string& name) {
+                return std::any_of(tree.begin(), tree.end(), [&](const Page& page) { return page.name == name; });
+            };
+            for (const Category::Place& place : Category::kLayout) {
+                if (HasContent(place.name)) tree.push_back({place.name, place.parent});
+            }
+            for (const std::string& category : Registry::Categories()) {
+                if (!listed(category)) tree.push_back({category, kMain});
+            }
+            tree.push_back({kCredits, kMain});
+            tree.push_back({kThemes, kSettings});
+            for (const char* group : Category::kMenuSettingGroups) tree.push_back({group + kSuffix, kSettings});
+            tree.push_back({kModSettings, kSettings});
+            tree.push_back({kConfig, kSettings});
+            for (const std::string& group : Registry::SettingGroups()) {
+                if (!listed(group + kSuffix)) tree.push_back({group + kSuffix, kModSettings});
+            }
+            return tree;
+        }
+
+        const std::vector<Page>& Tree() {
+            static const std::vector<Page> tree = BuildTree();
+            return tree;
+        }
+
+        std::vector<std::string> Children(const std::string& parent) {
+            const auto& mods = Registry::Mods();
+            const bool favourites = std::any_of(mods.begin(), mods.end(), [](const auto& mod) { return mod->favourite.load(); });
+            std::vector<std::string> names;
+            for (const Page& page : Tree()) {
+                if (page.parent == parent && (favourites || page.name != kFavourites)) names.push_back(page.name);
+            }
+            return names;
+        }
+
+        void Append(std::vector<Row>& rows, std::vector<Row> more) {
+            for (Row& row : more) rows.push_back(std::move(row));
+        }
+
+        std::vector<Row> Content(const std::string& category) {
+            if (category == kFavourites) return ModsWhere([](const Mod& mod) { return mod.favourite.load(); });
+            if (category == kEnabled) return ModsWhere([](const Mod& mod) { return mod.enabled.load(); });
+            if (category == Category::kItemList) return PickRows(Options::item, "Picks this for Spawn Item");
+            if (category == Category::kMonsterList) return PickRows(Options::mob, "Picks this for Spawn Monster");
+            if (category == Category::kPrefabList) return PickRows(Options::prefab, "Picks this for the prefab mods");
+            if (category == kThemes) return PickRows(Options::theme, "Uses this theme");
+            if (category == Category::kPlayers) return PlayerRows();
+            if (category == Category::kSoundBoard) return SoundRows();
+            if (category == kConfig) return ConfigRows();
+            if (category == kCredits) return CreditRows();
+            std::vector<Row> rows;
+            for (const auto& setting : Registry::Settings()) {
+                if (!setting->group.empty() && setting->group + kSuffix == category) rows.push_back(SettingRow(*setting));
+            }
+            return rows.empty() ? ModsWhere([&](const Mod& mod) { return mod.category == category; }) : rows;
+        }
+    }
+
+    std::vector<std::string> Categories() { return Children(kMain); }
+
+    std::vector<Row> Rows(const std::string& category) {
+        std::vector<Row> rows;
+        const bool mixed = category != kMain && category != kSettings && category != kModSettings;
+        for (const std::string& name : Children(category)) rows.push_back(LinkRow(name, mixed));
+        Append(rows, Content(category));
+        return rows;
+    }
+
+    std::vector<Row> Search(const std::string& query) {
+        const std::string wanted = Lower(query);
+        std::vector<Row> rows = ModsWhere([&](const Mod& mod) { return Contains(mod.name, wanted) || Contains(mod.description, wanted); });
+        for (const auto& setting : Registry::Settings()) {
+            if (!setting->group.empty() && Contains(setting->label, wanted)) rows.push_back(SettingRow(*setting));
+        }
+        if (wanted.empty()) return rows;
+        for (Row& row : PickRows(Options::theme, "Uses this theme", wanted)) rows.push_back(std::move(row));
+        for (Row& row : PickRows(Options::item, "Picks this for Spawn Item", wanted)) rows.push_back(std::move(row));
+        for (Row& row : PickRows(Options::prefab, "Picks this for the prefab mods", wanted)) rows.push_back(std::move(row));
+        return rows;
+    }
+
+    std::string Parent(const std::string& category) {
+        for (const Page& page : Tree()) if (page.name == category) return page.parent;
+        return kMain;
+    }
+
+    std::string Top(std::string category) {
+        while (category != kMain && Parent(category) != kMain) category = Parent(category);
+        return category;
+    }
+
+    void Remember(const std::string& category) {
+        const auto& tree = Tree();
+        const auto found = std::find_if(tree.begin(), tree.end(), [&](const Page& page) { return page.name == category; });
+        if (found != tree.end()) Options::lastCategory.Set(static_cast<float>(found - tree.begin()));
+        else if (category == kMain) Options::lastCategory.Set(-1.0f);
+    }
+
+    std::string Remembered() {
+        const int index = Options::lastCategory.Int();
+        const auto& tree = Tree();
+        return Options::rememberCategory.On() && index >= 0 && index < static_cast<int>(tree.size()) ? tree[index].name : kMain;
+    }
+}
