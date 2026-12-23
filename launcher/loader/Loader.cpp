@@ -12,6 +12,7 @@
 namespace {
     constexpr const char* kTag = "HamburburLoader";
     constexpr const char* kOriginal = "libmain_original.so";
+    constexpr const char* kMenu = "libHamburburAC";
     constexpr const char* kEnding = ".so";
     constexpr unsigned kUsersPerApp = 100000;
 
@@ -44,7 +45,7 @@ namespace {
         return reinterpret_cast<OnLoad>(dlsym(library, "JNI_OnLoad"));
     }
 
-    std::vector<std::string> Mods() {
+    std::vector<std::string> OtherMods() {
         std::vector<std::string> mods;
         const std::string package = Package();
         if (package.empty() || package.find(':') != std::string::npos) return mods;
@@ -54,6 +55,7 @@ namespace {
         while (const dirent* entry = readdir(directory)) {
             const std::string name = entry->d_name;
             const std::string ending = kEnding;
+            if (name.rfind(kMenu, 0) == 0) continue;
             if (name.size() > ending.size() && name.compare(name.size() - ending.size(), ending.size(), ending) == 0) mods.push_back(folder + name);
         }
         closedir(directory);
@@ -65,7 +67,9 @@ namespace {
 extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* reserved) {
     JNIEnv* env = nullptr;
     if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) return JNI_ERR;
-    for (const std::string& path : Mods()) {
+    std::vector<std::string> mods = OtherMods();
+    mods.insert(mods.begin(), Folder() + kMenu + kEnding);
+    for (const std::string& path : mods) {
         if (const OnLoad start = Open(path)) start(vm, nullptr);
         if (env->ExceptionCheck()) env->ExceptionClear();
     }

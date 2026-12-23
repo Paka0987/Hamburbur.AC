@@ -93,7 +93,7 @@ You need a rooted Quest and Animal Company installed.
 
 1. Download `HamburburLauncher.apk` from the [newest release](https://github.com/Paka0987/Hamburbur.AC/releases/latest), install it on the headset and open it. It is under Unknown Sources.
 2. Allow **Hamburbur.AC** in your root app, then press **Refresh**.
-3. Press **Patch**. The launcher finds Animal Company, downloads the newest `libHamburburAC.so` from the releases of this repository, checks it and puts it in the game.
+3. Press **Patch**. The launcher finds Animal Company, downloads the newest `libHamburburAC.so` from the releases of this repository, checks it and puts it in the game's library folder.
 4. Press **Play**, then open the menu with **Y**.
 
 Press **Update** when a newer release is out. A game update removes the patch, so press **Patch** again after one. **Unpatch** puts the game's own file back and keeps your menu settings. Other mods in the game's `nativemods` folder are left alone.

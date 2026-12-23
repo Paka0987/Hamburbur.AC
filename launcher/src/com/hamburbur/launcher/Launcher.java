@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -25,6 +26,7 @@ import java.util.concurrent.Future;
 import java.util.function.Consumer;
 
 final class Launcher {
+    private static final String TAG = "HamburburLauncher";
     private static final String LOADER = "libmain.so";
     private static final String ORIGINAL = "libmain_original.so";
     private static final String IN_APK = "lib/arm64-v8a/libmain.so";
@@ -96,6 +98,7 @@ final class Launcher {
     synchronized void note(String text) {
         if (log.size() >= LOG_LINES) log.removeFirst();
         log.addLast(text);
+        Log.i(TAG, text);
         publish();
     }
 
@@ -183,15 +186,15 @@ final class Launcher {
         if (!root.ready() || game == null) return;
         prepare();
         boolean loader = false;
-        List<String> menus = new ArrayList<>();
+        String menu = "";
         for (String line : root.run(script("status.sh"), line -> {})) {
             if (line.equals("loader: yes")) loader = true;
-            if (line.startsWith("menu: ")) menus.add(line.substring(6));
+            if (line.startsWith("menu: ")) menu = line.substring(6);
         }
         synchronized (this) {
             loaderInstalled = loader;
-            menuInstalled = !menus.isEmpty() && !menus.contains("none");
-            newestInstalled = menuInstalled && release != null && Collections.frequency(menus, release.sha256) == menus.size();
+            menuInstalled = !menu.isEmpty();
+            newestInstalled = release != null && release.sha256.equals(menu);
             publish();
         }
     }
@@ -212,7 +215,7 @@ final class Launcher {
     }
 
     private String script(String name) throws IOException {
-        String text = Script.build(asset("common.sh"), asset(name), game.applicationInfo.nativeLibraryDir, work.getPath(), "/data/user");
+        String text = Script.build(asset("common.sh"), asset(name), game.applicationInfo.nativeLibraryDir, work.getPath());
         File file = new File(work, "run.sh");
         Files.write(file, new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
         return file.getPath();

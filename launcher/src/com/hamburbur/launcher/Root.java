@@ -39,9 +39,7 @@ final class Root {
 
     List<String> run(String script, Consumer<String> onLine) throws IOException {
         if (su == null) throw new IOException("Superuser is not available");
-        String file = "'" + script + "'";
-        String command = "if nsenter -t 1 -m true 2>/dev/null; then nsenter -t 1 -m sh " + file + "; else sh " + file + "; fi";
-        return execute(RUN_SECONDS, onLine, su, "-c", command);
+        return execute(RUN_SECONDS, onLine, su, "-c", "sh '" + script + "'");
     }
 
     static List<String> execute(int seconds, Consumer<String> onLine, String... command) throws IOException {

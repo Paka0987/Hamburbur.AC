@@ -8,8 +8,8 @@ final class Script {
     private Script() {
     }
 
-    static String build(String common, String body, String libs, String work, String data) {
-        return set("GAME", GAME) + set("LIBS", libs) + set("WORK", work) + set("DATA", data) + common + "\n" + body;
+    static String build(String common, String body, String libs, String work) {
+        return set("GAME", GAME) + set("LIBS", libs) + set("WORK", work) + common + "\n" + body;
     }
 
     static String error(List<String> lines) {
