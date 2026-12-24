@@ -131,7 +131,11 @@ namespace Hamburbur::Loot {
 
     bool Supported() { return HasMethod("GrabbableObject", "get_isAttached", 0) && HasMethod("GrabbableObject", "RPC_Teleport", 1) && Prefabs::CanDelete(); }
 
+    bool Busy() { return !parcels.empty(); }
+
     void Bring(::Component* item, Vector3 spot) { Send(item, spot); }
+
+    int SendTo(Vector3 spot) { return SendNearby(spot, 0.0f, false); }
 
     bool Attached(::Component* item) {
         static BNM::Method<bool> attached = ItemType().GetMethod("get_isAttached", 0);

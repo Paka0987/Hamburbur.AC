@@ -236,9 +236,11 @@ namespace Hamburbur {
         Setting& projectile = Choice("Spawning", "projectile", "Projectile", 0, {"Rocket", "Egg Rocket", "Shoe Rocket", "Spear Rocket", "Grenade", "Flare", "Rebar", "Explosive Egg", "Cluster Egg", "Random", "Snowball"});
         Setting& projectileSpeed = Integer("Spawning", "projectile_speed", "Projectile Speed", 30, 5, 100, 5);
 
-        Setting& giveawayBags = Integer("Giveaway", "giveaway_bags", "Bags Per Giveaway", 1, 1, 250);
-        Setting& giveawayItems = Integer("Giveaway", "giveaway_items", "Items In Each Bag", 30, 1, 30);
-        Setting& giveawayKind = Choice("Giveaway", "giveaway_kind", "Bag Items", 0, {"Rare Items", "Random Items", "Picked Item"});
+        Setting& giveawayBags = Integer("Bag", "giveaway_bags", "Bags At Once", 1, 1, 250);
+        Setting& giveawayItems = Integer("Bag", "giveaway_items", "Items In Each Bag", 30, 1, 30);
+        Setting& giveawayKind = Choice("Bag", "giveaway_kind", "Giveaway Bags Hold", 0, {"Rare Items", "Random Items", "Picked Item"});
+
+        Setting& sellValue = Integer("Experimental", "sell_value", "Sell Value (Times)", 10, 2, 100);
 
         Setting& blockKills = Choice("Protection", "block_kills", "Block Kills", 2, {"From Players", "And In Safe Zones", "Everywhere"});
 

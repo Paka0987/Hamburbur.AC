@@ -330,9 +330,13 @@ namespace Hamburbur::Game {
         method(static_cast<short>(id), position, 1.0f, 0);
     }
 
+    bool givingMoney = false;
+
     void AddMoney(std::int64_t amount) {
         static BNM::Method<void> method = Find("GameManager").GetMethod("AddPlayerMoney", {"amount"});
+        givingMoney = true;
         method(amount);
+        givingMoney = false;
     }
 
     std::vector<UnityObject*> Objects(BNM::Class type) {

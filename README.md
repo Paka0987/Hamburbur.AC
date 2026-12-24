@@ -69,8 +69,18 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 ## Spawning items
 
 - Batches, guns and launchers can make up to 250 items. Set it in Settings > Mod Settings. Big amounts come out over a few seconds instead of all at once. The oldest items are deleted past 250, or past **Most Objects At Once** for guns and Item Rain.
-- **Giveaway Bags** (Items > Spawn Items) drops big bags in front of you, each filled with up to 30 rare items. **Giveaway Settings** picks how many bags, how many items in each, and whether they hold rare items, random items or the item you picked.
+- **Giveaway Bags** (Items > Spawn Items) drops big bags in front of you, each filled with up to 30 rare items. **Bag Settings** picks how many bags, how many items in each, and whether they hold rare items, random items or the item you picked.
+- **Money Bags** are green bags full of gold bars, gold coins, rubies, gold ore, trophies and one money gun. They use the same **Bag Settings**.
 - Monsters stay at 10 at a time, because more of them can crash the game.
+
+## Experimental
+
+The **Experimental** tab has things that should work but have not been tried in the game yet.
+
+- **Increase Sell Value** multiplies the money you get when items are sold, 10 times unless you change **Sell Value** in **Experimental Settings**. The price shown on the machine stays the same. It writes the game names it found to `sell-names.txt` in the menu's folder.
+- **Sell From Anywhere** sends the loose items around you to the selling machine and presses its button. Items closer to another player are left alone.
+- **Bag Of Held Item** drops a bag full of copies of what you hold, with the same color and size.
+- **Item Kit Bag** drops one bag with everything from your **Item Kit** in it.
 
 ## Burger Bot
 
@@ -80,6 +90,7 @@ Turn on **Burger Bot** and people near you can ask it for things by voice:
 - "Burger Bot, spawn something random"
 - "Burger Bot, spawn two hundred and fifty bananas". You can ask for up to 250. **Most Items For Others** limits what other players get, 5 unless you change it.
 - "Burger Bot, do a giveaway", "spawn three giveaway bags" or "giveaway bags for everyone"
+- "Burger Bot, spawn a money bag", "five bags of money" or "give Bob a money bag"
 - "Burger Bot, TP to me" or "TP to" and a player name. This moves only you.
 - "Burger Bot, spawn a banana and two red pistols, then TP to Bob" does several things at once
 - "Give Bob a pizza" or "give everyone an apple". Explosives and monsters are never sent to other players.

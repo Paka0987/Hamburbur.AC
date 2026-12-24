@@ -5,6 +5,7 @@
 
 #include "Core.hpp"
 #include "Game.hpp"
+#include "Experimental.hpp"
 #include "Giveaway.hpp"
 #include "HandMenu.hpp"
 #include "Kits.hpp"
@@ -156,6 +157,7 @@ namespace {
         BurgerBot::Tick();
         Loot::Tick();
         Kits::Tick();
+        Experimental::Tick();
         Labels::Tick();
         const double menuStart = Runtime::Now();
         if (newFrame) {

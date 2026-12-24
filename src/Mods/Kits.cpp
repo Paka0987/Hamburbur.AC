@@ -120,6 +120,11 @@ namespace Hamburbur::Kits {
         return names;
     }
 
+    std::vector<ItemMods::Style> Items() {
+        std::scoped_lock guard(lock);
+        return kit;
+    }
+
     void AddHeld() {
         int added = 0;
         for (const bool left : {true, false}) {

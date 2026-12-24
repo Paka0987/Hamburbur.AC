@@ -19,6 +19,7 @@
 #include <list>
 #include <random>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Hamburbur::Giveaway {
@@ -30,13 +31,18 @@ namespace Hamburbur::Giveaway {
         using Array = BNM::Structures::Mono::Array<T>;
 
         constexpr const char* kTitle = "Giveaway Bags";
+        constexpr const char* kMoneyTitle = "Money Bags";
+        constexpr const char* kProblem = "Bags";
         constexpr const char* kBackpack = "item_backpack_large_base";
         constexpr const char* kFilling = "Filling a Giveaway Bag";
         constexpr float kBagsPerSecond = 5.0f;
         constexpr int kFramesBefore = 3;
         constexpr double kPatience = 5.0;
-        constexpr int kLooseItems = 5;
+        constexpr std::size_t kLooseItems = 5;
         constexpr std::size_t kMostInside = 30;
+        constexpr int kMoneyHue = 85;
+        constexpr int kBagStrength = 110;
+        constexpr float kFullSize = 127.0f;
 
         constexpr const char* kRare[] = {
                 "item_rare_card", "item_hookshot", "item_hookshot_gold", "item_hookshot_galaxy", "item_goldbar", "item_goldcoin", "item_ruby", "item_four_leaf_clover_gold",
@@ -44,6 +50,9 @@ namespace Hamburbur::Giveaway {
                 "item_canopycard_shadowboss", "item_canopycard_hell", "item_ampbattery_mega", "item_flashlight_galaxy", "item_drill_galaxy", "item_teleport_gun_galaxy",
                 "item_tele_pearl", "item_dna_vial", "item_bloodlust_vial", "item_token_circus", "item_squishy_gold_cutie", "item_squishy_gold_smiley",
                 "item_fish_diamond_jade_koi", "item_fish_gold_fish", "item_hot_cocoa"};
+
+        constexpr const char* kMoney[] = {"item_goldbar", "item_goldcoin", "item_ruby", "item_ore_gold_l", "item_trophy"};
+        constexpr const char* kMoneyGun = "item_moneygun";
 
         struct SavedItem {
             Text* id = nullptr;
@@ -66,7 +75,8 @@ namespace Hamburbur::Giveaway {
 
         struct Waiting {
             Ref<::Component> bag;
-            std::vector<std::string> contents;
+            std::vector<ItemMods::Style> contents;
+            int hue = -1;
             int frame = 0;
             double expires = 0.0;
         };
@@ -120,8 +130,14 @@ namespace Hamburbur::Giveaway {
             return std::uniform_int_distribution<int>(low, high)(engine);
         }
 
-        bool Fits(const std::string& id) {
-            return !SpawnGuard::Blocked(id) && !BotBrain::Harmful(id) && id.find("backpack") == std::string::npos && id.find("quest") == std::string::npos;
+        bool Fits(const std::string& id) { return !SpawnGuard::Blocked(id) && !BotBrain::Harmful(id) && CanPack(id); }
+
+        std::string PickMoney() {
+            for (int tries = 0; tries < 30; ++tries) {
+                const std::string id = kMoney[static_cast<std::size_t>(Between(0, static_cast<int>(std::size(kMoney)) - 1))];
+                if (Fits(id)) return id;
+            }
+            return kMoney[0];
         }
 
         std::string Pick(int kind) {
@@ -134,17 +150,26 @@ namespace Hamburbur::Giveaway {
             return "item_goldbar";
         }
 
-        std::vector<std::string> Contents(int count, bool gift) {
+        std::vector<ItemMods::Style> Contents(bool gift, Kind bag) {
+            const int count = Options::giveawayItems.Int();
+            std::vector<ItemMods::Style> contents;
+            if (bag == Kind::Money) {
+                for (int i = 0; i < count; ++i) contents.push_back({i == 0 && count > 1 && Fits(kMoneyGun) ? kMoneyGun : PickMoney()});
+                return contents;
+            }
             const int kind = Options::giveawayKind.Int();
-            const bool allowed = kind != 2 || Fits(Data::items[Options::item.Int()]) || (!gift && Data::items[Options::item.Int()].find("backpack") == std::string::npos);
-            std::vector<std::string> contents;
-            for (int i = 0; i < count; ++i) contents.push_back(Pick(allowed ? kind : 0));
+            const std::string& picked = Data::items[Options::item.Int()];
+            const bool allowed = kind != 2 || Fits(picked) || (!gift && picked.find("backpack") == std::string::npos);
+            for (int i = 0; i < count; ++i) contents.push_back({Pick(allowed ? kind : 0)});
             return contents;
         }
 
-        SavedItem Saved(const std::string& id, std::size_t children) {
+        SavedItem Saved(const ItemMods::Style& style, std::size_t children) {
             SavedItem item;
-            item.id = BNM::CreateMonoString(id);
+            item.id = BNM::CreateMonoString(style.id);
+            item.hue = static_cast<std::uint8_t>(style.hue);
+            item.saturation = style.strength;
+            item.size = static_cast<std::int32_t>(std::lround(std::clamp(style.size, -1.0f, 1.0f) * kFullSize));
             item.data = BNM::CreateMonoString("");
             item.children = SavedType().NewArray<SavedItem>(children);
             item.stuckChildren = reinterpret_cast<Il2CppObject*>(StuckType().NewArray<void*>(0));
@@ -154,7 +179,7 @@ namespace Hamburbur::Giveaway {
             return item;
         }
 
-        bool Fill(::Component* bag, const std::vector<std::string>& contents) {
+        bool Fill(::Component* bag, const std::vector<ItemMods::Style>& contents, int hue) {
             static BNM::Method<void> hold = HolderType().GetMethod(".ctor", 1);
             static BNM::Method<Il2CppObject*> held = HolderType().GetMethod("get_state", 0);
             static BNM::Method<void> read = StateType().GetMethod("FromAPI", 5);
@@ -167,7 +192,7 @@ namespace Hamburbur::Giveaway {
                 std::array<SavedItem, kMostInside> inside;
                 const std::size_t count = std::min(contents.size(), inside.size());
                 for (std::size_t i = 0; i < count; ++i) inside[i] = Saved(contents[i], 0);
-                const SavedItem saved = Saved(kBackpack, count);
+                const SavedItem saved = Saved({kBackpack, std::max(hue, 0), hue >= 0 ? kBagStrength : 0}, count);
                 std::copy_n(inside.begin(), count, saved.children->GetData());
                 Il2CppObject* holder = HolderType().CreateNewInstance();
                 if (!holder) return;
@@ -188,13 +213,17 @@ namespace Hamburbur::Giveaway {
             const double now = Runtime::Now();
             if (now < next) return;
             next = now + 5.0;
-            Runtime::Notify(kTitle, text);
+            Runtime::Notify(kProblem, text);
         }
 
-        bool Scatter(Vector3 position, bool gift) {
+        bool Scatter(Vector3 position, const std::vector<ItemMods::Style>& contents) {
             bool any = false;
-            for (const std::string& id : Contents(kLooseItems, gift)) {
-                ::Component* item = ItemMods::Spawn(id, position + ItemMods::Pile(Between(1, 9)), Quaternion());
+            for (std::size_t i = 0; i < std::min(contents.size(), kLooseItems); ++i) {
+                const ItemMods::Style& style = contents[i];
+                const Vector3 spot = position + ItemMods::Pile(Between(1, 9));
+                const bool plain = style.strength == 0 && style.size == 0.0f;
+                ::Component* item = plain ? ItemMods::Spawn(style.id, spot, Quaternion())
+                                          : ItemMods::SpawnStyled(style.id, spot, Quaternion(), style.hue, style.strength, style.size);
                 if (!item) continue;
                 ItemMods::Hold(item, true);
                 any = true;
@@ -202,22 +231,30 @@ namespace Hamburbur::Giveaway {
             return any;
         }
 
-        void Give() {
-            const Vector3 forward = player->Head()->GetForward();
-            const float length = std::sqrt(forward.x * forward.x + forward.z * forward.z);
-            const Vector3 way = length > 0.01f ? Vector3(forward.x / length, 0.0f, forward.z / length) : Vector3(0.0f, 0.0f, 1.0f);
-            const Vector3 centre = player->Head()->GetPosition() + way * 1.3f;
-            ItemMods::SpawnInTurn(Options::giveawayBags.Int(), [centre](int index) {
+        void Give(Kind kind) {
+            const Vector3 centre = Spot();
+            ItemMods::SpawnInTurn(Options::giveawayBags.Int(), [centre, kind](int index) {
                 const Vector3 offset = ItemMods::Pile(index);
-                return Spawn(centre + Vector3(offset.x * 2.5f, offset.y, offset.z * 2.5f)) != nullptr;
+                return Spawn(centre + Vector3(offset.x * 2.5f, offset.y, offset.z * 2.5f), false, kind) != nullptr;
             }, kBagsPerSecond, 1);
         }
     }
 
-    ::Component* Spawn(Vector3 position, bool gift) {
+    bool CanPack(const std::string& id) { return id.find("backpack") == std::string::npos && id.find("quest") == std::string::npos; }
+
+    Vector3 Spot() {
+        const Vector3 forward = player->Head()->GetForward();
+        const float length = std::sqrt(forward.x * forward.x + forward.z * forward.z);
+        const Vector3 way = length > 0.01f ? Vector3(forward.x / length, 0.0f, forward.z / length) : Vector3(0.0f, 0.0f, 1.0f);
+        return player->Head()->GetPosition() + way * 1.3f;
+    }
+
+    ::Component* Spawn(Vector3 position, bool gift, Kind kind) { return SpawnFilled(position, Contents(gift, kind), kind == Kind::Money ? kMoneyHue : -1); }
+
+    ::Component* SpawnFilled(Vector3 position, std::vector<ItemMods::Style> contents, int hue) {
         if (!CanFill() || SpawnGuard::Blocked(kFilling)) {
             Warn("Bags can't be filled in this game version, dropping loose items");
-            if (!Scatter(position, gift)) return nullptr;
+            if (!Scatter(position, contents)) return nullptr;
         }
         ::Component* bag = reinterpret_cast<::Component*>(SpawnItem(kBackpack, position, Quaternion()));
         if (!bag || !bag->Alive()) {
@@ -228,7 +265,8 @@ namespace Hamburbur::Giveaway {
         if (!CanFill() || SpawnGuard::Blocked(kFilling)) return bag;
         Waiting& entry = waiting.emplace_back();
         entry.bag.Set(bag);
-        entry.contents = Contents(Options::giveawayItems.Int(), gift);
+        entry.contents = std::move(contents);
+        entry.hue = hue;
         entry.frame = ::Time::GetFrameCount();
         entry.expires = Runtime::Now() + kPatience;
         return bag;
@@ -238,12 +276,15 @@ namespace Hamburbur::Giveaway {
         if (waiting.empty() || ::Time::GetFrameCount() - waiting.front().frame < kFramesBefore) return;
         Waiting& entry = waiting.front();
         ::Component* bag = entry.bag.Get();
-        if (bag && Runtime::Now() < entry.expires && SpawnGuard::Begin(kFilling) && !Fill(bag, entry.contents)) Warn("The game did not let me fill the bag");
+        if (bag && Runtime::Now() < entry.expires && SpawnGuard::Begin(kFilling) && !Fill(bag, entry.contents, entry.hue)) Warn("The game did not let me fill the bag");
         entry.bag.Set(nullptr);
         waiting.pop_front();
     }
 
     void Register() {
-        Registry::AddButton(Category::kSpawnItems, kTitle, "Drops big bags full of rare items in front of you, pick how many in Giveaway Settings", Give).supported = ItemMods::CanSpawn;
+        Registry::AddButton(Category::kSpawnItems, kTitle, "Drops big bags full of rare items in front of you, pick how many in Bag Settings", [] { Give(Kind::Giveaway); })
+                .supported = ItemMods::CanSpawn;
+        Registry::AddButton(Category::kSpawnItems, kMoneyTitle, "Drops green bags full of gold, rubies and a money gun, pick how many in Bag Settings", [] { Give(Kind::Money); })
+                .supported = ItemMods::CanSpawn;
     }
 }

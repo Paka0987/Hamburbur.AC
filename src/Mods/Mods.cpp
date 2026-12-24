@@ -8,6 +8,7 @@
 #include "BurgerBot.hpp"
 #include "Domain.hpp"
 #include "Emotes.hpp"
+#include "Experimental.hpp"
 #include "Giveaway.hpp"
 #include "Gun.hpp"
 #include "HollowPurple.hpp"
@@ -616,6 +617,7 @@ namespace Hamburbur::Mods {
         Builder::Register();
         Emotes::Register();
         BurgerBot::Register();
+        Experimental::Register();
         MenuUsers::Register();
 
         AddToggle(Category::kVisual, "Player Tracers", "Lines from your hand to every player", [] { Tracers(playerTracers, false); }, {}, [] { playerTracers.Clear(); });

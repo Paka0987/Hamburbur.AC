@@ -39,6 +39,8 @@ namespace Hamburbur::Category {
 
     inline constexpr const char* kBurgerBot = "Burger Bot";
 
+    inline constexpr const char* kExperimental = "Experimental";
+
     inline constexpr const char* kMenuUsers = "Menu Users";
 
     struct Place {
@@ -74,6 +76,7 @@ namespace Hamburbur::Category {
             {kEmotes, kTop},
             {kSoundBoard, kTop},
             {kBurgerBot, kTop},
+            {kExperimental, kTop},
             {kMenuUsers, kTop},
     };
 

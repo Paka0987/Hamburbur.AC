@@ -263,13 +263,24 @@ namespace Hamburbur::BotBrain {
             }
         }
 
-        bool Giveaway(const List& said) { return Any(said, {"giveaway", "giveaways"}); }
+        const char* AskedBag(const List& said) {
+            const auto bag = [](const std::string& word) { return word == "bag" || word == "bags" || word == "sack" || word == "sacks"; };
+            if (Any(said, {"moneybags"})) return kMoneyBag;
+            for (std::size_t i = 0; i < said.size(); ++i) {
+                if (!bag(said[i])) continue;
+                if (i > 0 && (said[i - 1] == "money" || said[i - 1] == "cash")) return kMoneyBag;
+                if (i + 2 >= said.size()) break;
+                const std::string inside = Single(said[i + 2]);
+                if ((said[i + 1] == "of" || said[i + 1] == "with") && (inside == "money" || inside == "cash" || inside == "gold" || inside == "coin" || inside == "treasure")) return kMoneyBag;
+            }
+            return Any(said, {"giveaway", "giveaways"}) ? kGiveawayBag : nullptr;
+        }
 
         Request Order(List said, bool sure) {
             Request request;
-            if (Giveaway(said)) {
+            if (const char* bag = AskedBag(said)) {
                 request.wish = Wish::Item;
-                request.target = kGiveawayBag;
+                request.target = bag;
                 for (std::size_t i = 0; i < said.size(); ++i) {
                     std::size_t end = i;
                     const std::optional<int> number = ReadNumber(said, end);
@@ -709,7 +720,7 @@ namespace Hamburbur::BotBrain {
                                    "i love you", "i hate you", "good bot", "bad bot", "good job", "you're stupid", "you're dumb", "you're cool", "awesome", "goodbye", "bye", "good morning", "good night",
                                    "tell me a fact", "sing a song", "should i", "will i", "am i", "is it", "does", "did", "give everyone a", "everybody", "someone", "nearest player", "closest player", "random player",
                                    "something to eat", "something to drink", "i'm hungry", "i'm thirsty", "i'm bored", "for", "on", "couple of", "a dozen", "pair of", "hundred", "any", "whatever", "hand me a", "in", "instead",
-                                   "giveaway", "giveaways", "giveaway bag", "giveaway bags", "a giveaway bag", "do a giveaway", "start a giveaway", "host a giveaway", "give away", "bag", "bags", "hundred and fifty", "two hundred and fifty"}) add(phrase);
+                                   "giveaway", "giveaways", "giveaway bag", "giveaway bags", "a giveaway bag", "do a giveaway", "start a giveaway", "host a giveaway", "give away", "bag", "bags", "money bag", "money bags", "a money bag", "bag of money", "bags of money", "a bag of money", "bag of cash", "cash bag", "bag of gold", "bags of gold", "sack of money", "moneybags", "hundred and fifty", "two hundred and fifty"}) add(phrase);
         for (const char* number : kNumbers) add(number);
         for (const auto& [name, value] : kTens) add(name);
         for (const auto& [name, hue] : kColours) add(name);
@@ -737,7 +748,7 @@ namespace Hamburbur::BotBrain {
         const bool verb = AnyOf(said, kSpawnWords) || AnyOf(said, kGoWords);
 
         if (has({"nevermind", "cancel"}) || all({"never", "mind"}) || (has({"don't", "never"}) && verb)) return {Wish::Cancel};
-        if (Giveaway(said)) return {};
+        if (AskedBag(said)) return {};
         if (has({"discord", "contact"})) return {Wish::Discord};
         if (has({"github", "link", "links", "download", "website"}) || all({"git", "hub"}) || all({"source", "code"})) return {Wish::GitHub};
         if (has({"menu"}) && has({"get", "this", "your", "mod"}) && !has({"what's", "on"})) return {Wish::GitHub};

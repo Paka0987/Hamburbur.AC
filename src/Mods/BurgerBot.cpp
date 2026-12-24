@@ -251,7 +251,7 @@ namespace Hamburbur::BurgerBot {
                 places.push_back(head);
             }
             const std::vector<std::string> choices = random ? (request.target.empty() ? Data::items : BotBrain::Choices(request.target)) : std::vector<std::string>{};
-            const bool bag = request.target == BotBrain::kGiveawayBag;
+            const bool bag = BotBrain::IsBag(request.target);
             const int count = std::min(request.count, job.mine && !gift ? kMostForMe : Options::botMost.Int());
             std::string id = request.target;
             for (::Transform* place : places) {
@@ -391,10 +391,11 @@ namespace Hamburbur::BurgerBot {
             if (orders.empty() || now < nextSpawn) return;
             const Order order = std::move(orders.front());
             orders.pop_front();
-            const bool bag = order.id == BotBrain::kGiveawayBag;
+            const bool bag = BotBrain::IsBag(order.id);
+            const Giveaway::Kind kind = order.id == BotBrain::kMoneyBag ? Giveaway::Kind::Money : Giveaway::Kind::Giveaway;
             nextSpawn = now + (bag ? kBagGap : orders.size() > kManyOrders ? kFastGap : kSpawnGap);
             const bool styled = order.hue >= 0 || order.size != 0.0f;
-            ::Component* item = bag ? Giveaway::Spawn(order.place, order.gift)
+            ::Component* item = bag ? Giveaway::Spawn(order.place, order.gift, kind)
                               : styled ? ItemMods::SpawnStyled(order.id, order.place, Quaternion(), std::max(order.hue, 0), order.hue >= 0 ? 127 : 0, order.size)
                                        : ItemMods::Spawn(order.id, order.place, Quaternion());
             if (!item) return orders.clear();

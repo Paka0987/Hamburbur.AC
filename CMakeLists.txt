@@ -157,6 +157,7 @@ add_library(HamburburAC SHARED
         src/Mods/Domain.cpp
         src/Mods/EmoteWheel.cpp
         src/Mods/Emotes.cpp
+        src/Mods/Experimental.cpp
         src/Mods/Giveaway.cpp
         src/Mods/HollowPurple.cpp
         src/Mods/ItemMods.cpp

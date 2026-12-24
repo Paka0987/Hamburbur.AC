@@ -34,6 +34,8 @@ namespace Hamburbur::BotBrain {
     inline constexpr const char* kEveryone = "*";
     inline constexpr const char* kOverheard = "overheard";
     inline constexpr const char* kGiveawayBag = "giveaway_bag";
+    inline constexpr const char* kMoneyBag = "money_bag";
+    inline bool IsBag(std::string_view id) { return id == kGiveawayBag || id == kMoneyBag; }
 
     class Words {
     public:
