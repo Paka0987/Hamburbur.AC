@@ -59,6 +59,8 @@ h1 { font-weight: 900; font-size: 42px; line-height: 1; letter-spacing: -.02em; 
 .checks b { font-weight: 700; }
 .checks span { color: var(--quiet); font-size: 15px; overflow-wrap: anywhere; }
 .checks .bad span { color: var(--tomato); }
+.checks button { grid-column: 3; grid-row: 1 / 3; align-self: center; min-height: 48px; padding: 0 18px; border-radius: 12px; font-size: 16px; }
+.checks #sounds { grid-template-columns: 12px minmax(0, 1fr) auto; }
 .checks .wait i { animation: wait 1s ease-in-out infinite alternate; }
 @keyframes wait { to { background: var(--quiet); } }
 .log {
@@ -78,7 +80,7 @@ h1 { font-weight: 900; font-size: 42px; line-height: 1; letter-spacing: -.02em; 
 .actions { display: flex; gap: 12px; }
 button {
     min-height: 60px;
-    padding: 0 22px;
+    padding: 0 18px;
     border: 2px solid var(--line);
     border-radius: 14px;
     background: var(--tray);
@@ -108,6 +110,11 @@ button:disabled { opacity: .4; transform: none; }
     .actions { gap: 8px; }
     button { padding: 0 13px; font-size: 16px; }
     #patch { font-size: 19px; }
+}
+@media (min-width: 721px) and (max-width: 1000px) {
+    .actions { gap: 8px; }
+    .actions button { padding: 0 10px; font-size: 16px; }
+    .actions #patch { font-size: 19px; }
 }
 @media (max-height: 560px) {
     main { padding: 20px 32px; }
@@ -162,6 +169,7 @@ button:disabled { opacity: .4; transform: none; }
             <li id="root" class="wait" style="--layer:#a8623f"><i></i><b>Superuser</b><span>Checking</span></li>
             <li id="game" class="wait" style="--layer:var(--cheese)"><i></i><b>Animal Company</b><span>Checking</span></li>
             <li id="menu" class="wait" style="--layer:var(--lettuce)"><i></i><b>Newest menu on GitHub</b><span>Checking</span></li>
+            <li id="sounds" class="wait" style="--layer:var(--bun)"><i></i><b>Emote sounds</b><span>Checking</span><button id="import" disabled>Import</button></li>
         </ul>
         <div class="log" id="log" role="log"></div>
         <div class="bar" id="bar"><div></div></div>
@@ -198,10 +206,12 @@ function show(state) {
     const menu = { ...state.menu };
     if (menu.state === 'ok' && state.patched) menu.text += state.newest ? '. You have this one' : '. You have an older one, press Update';
     check('menu', menu);
+    check('sounds', state.sounds);
     const ready = ['root', 'game', 'menu'].every(id => state[id].state === 'ok');
     find('patch').textContent = state.patched ? (state.newest ? 'Patch' : 'Update') : 'Patch';
     find('patch').disabled = state.busy || !ready;
     find('refresh').disabled = state.busy;
+    find('import').disabled = state.busy || state.root.state !== 'ok' || state.game.state !== 'ok';
     find('unpatch').disabled = state.busy;
     find('play').disabled = state.busy;
     find('unpatch').hidden = !state.patched;
@@ -219,6 +229,7 @@ function show(state) {
 }
 
 for (const id of ['refresh', 'patch', 'unpatch', 'play']) find(id).onclick = () => window.Native?.[id]();
+find('import').onclick = () => window.Native?.sounds();
 
 const stage = document.querySelector('.stage');
 const middle = document.body.clientWidth / 2 - stage.offsetLeft - stage.offsetWidth / 2;

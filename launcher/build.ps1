@@ -35,7 +35,7 @@ Invoke-Tool $clang @('--target=aarch64-linux-android29', '-std=c++20', '-O2', '-
 $resources = Join-Path $BuildDir 'resources.zip'
 $base = Join-Path $BuildDir 'base.apk'
 Invoke-Tool (Join-Path $tools 'aapt2.exe') @('compile', '--dir', (Join-Path $PSScriptRoot 'res'), '-o', $resources)
-Invoke-Tool (Join-Path $tools 'aapt2.exe') @('link', '-I', $android, '--manifest', (Join-Path $PSScriptRoot 'AndroidManifest.xml'), '-A', $assets, '--java', $generated, '--min-sdk-version', '29', '--target-sdk-version', '34', '--version-code', '2', '--version-name', '1.1', '-o', $base, $resources)
+Invoke-Tool (Join-Path $tools 'aapt2.exe') @('link', '-I', $android, '--manifest', (Join-Path $PSScriptRoot 'AndroidManifest.xml'), '-A', $assets, '--java', $generated, '--min-sdk-version', '29', '--target-sdk-version', '34', '--version-code', '3', '--version-name', '1.2', '-o', $base, $resources)
 
 $sources = @(Get-ChildItem (Join-Path $PSScriptRoot 'src'), $generated -Recurse -Filter '*.java' | ForEach-Object { $_.FullName })
 Invoke-Tool $javac (@('-encoding', 'UTF-8', '-source', '11', '-target', '11', '-Xlint:-options', '-classpath', $android, '-d', $classes) + $sources)

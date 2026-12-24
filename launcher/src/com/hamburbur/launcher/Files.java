@@ -46,7 +46,7 @@ final class Files {
     }
 
     static String sha256(File file) throws IOException {
-        MessageDigest digest = digest();
+        MessageDigest digest = digest("SHA-256");
         try (InputStream input = new DigestInputStream(new FileInputStream(file), digest)) {
             byte[] buffer = new byte[65536];
             while (input.read(buffer) > 0) {
@@ -66,19 +66,34 @@ final class Files {
     }
 
     static void download(Release release, File target, LongConsumer progress) throws IOException {
+        download(release.url, digest("SHA-256"), release.sha256, target, progress);
+    }
+
+    static void download(Sound sound, File target, LongConsumer progress) throws IOException {
+        MessageDigest digest = digest("SHA-1");
+        digest.update(("blob " + sound.size + "\0").getBytes(StandardCharsets.UTF_8));
+        download(sound.url, digest, sound.sha1, target, progress);
+    }
+
+    private static void download(String url, MessageDigest digest, String expected, File target, LongConsumer progress) throws IOException {
         File part = new File(target.getPath() + ".part");
-        HttpURLConnection connection = open(release.url);
-        MessageDigest digest = digest();
+        HttpURLConnection connection = open(url);
         try (InputStream input = new DigestInputStream(connection.getInputStream(), digest); OutputStream output = new FileOutputStream(part)) {
             copy(input, output, progress);
         } finally {
             connection.disconnect();
         }
-        if (!release.sha256.equals(hex(digest))) {
+        if (!expected.equals(hex(digest))) {
             part.delete();
-            throw new IOException("The download is damaged. Press Patch again");
+            throw new IOException("The download is damaged. Try again");
         }
         if (!part.renameTo(target)) throw new IOException("Could not save the download");
+    }
+
+    static void clear(File folder) {
+        File[] files = folder.listFiles();
+        if (files != null) for (File file : files) file.delete();
+        folder.delete();
     }
 
     static boolean extract(File apk, String name, File target) throws IOException {
@@ -103,9 +118,9 @@ final class Files {
         return connection;
     }
 
-    private static MessageDigest digest() throws IOException {
+    private static MessageDigest digest(String kind) throws IOException {
         try {
-            return MessageDigest.getInstance("SHA-256");
+            return MessageDigest.getInstance(kind);
         } catch (NoSuchAlgorithmException missing) {
             throw new IOException(missing);
         }

@@ -88,6 +88,11 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void sounds() {
+            launcher.importSounds();
+        }
+
+        @JavascriptInterface
         public void play() {
             runOnUiThread(MainActivity.this::play);
         }

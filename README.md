@@ -115,9 +115,12 @@ You need a rooted Quest and Animal Company installed.
 1. Download `HamburburLauncher.apk` from the [newest release](https://github.com/Paka0987/Hamburbur.AC/releases/latest), install it on the headset and open it. It is under Unknown Sources.
 2. Allow **Hamburbur.AC** in your root app, then press **Refresh**.
 3. Press **Patch**. The launcher finds Animal Company, downloads the newest `libHamburburAC.so` from the releases of this repository, checks it and puts it in the game's library folder.
-4. Press **Play**, then open the menu with **Y**.
+4. Press **Import** next to **Emote sounds** if you want music with the emotes. It downloads the sounds in the `Emote-Sounds` folder of this repository and puts them in the menu's `Sounds` folder.
+5. Press **Play**, then open the menu with **Y**.
 
 Press **Update** when a newer release is out. A game update removes the patch, so press **Patch** again after one. **Unpatch** puts the game's own file back and keeps your menu settings. Other mods in the game's `nativemods` folder are left alone.
+
+**Import** only downloads sounds you don't have yet. Your own sounds stay, but a file with the same name as one in `Emote-Sounds` and a different size is replaced. If the game is open, press **Reload Sounds** in the Sound Board afterwards.
 
 ## Compatibility
 
@@ -161,7 +164,7 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/HamburburAC/`.
 | --- | --- |
 | `config.json` | Your settings, enabled mods and favorites |
 | `preset1.json` to `preset3.json` | Saved presets |
-| `Sounds/` | Put sound files for the Sound Board here |
+| `Sounds/` | Sound files for the Sound Board and emotes. The launcher can fill it with the emote sounds |
 | `builds/` | Saved builds from Builder Mode |
 | `waypoints.json` | Your waypoints and home |
 | `kit.json` | Your item kit |

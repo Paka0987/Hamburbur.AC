@@ -19,7 +19,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -47,6 +49,9 @@ final class Launcher {
     private String gameText = "Checking";
     private String menuState = "wait";
     private String menuText = "Checking";
+    private String soundState = "wait";
+    private String soundText = "Checking";
+    private Map<String, Long> sounds = new HashMap<>();
     private boolean loaderInstalled;
     private boolean menuInstalled;
     private boolean newestInstalled;
@@ -95,6 +100,53 @@ final class Launcher {
         });
     }
 
+    void importSounds() {
+        start(() -> {
+            if (!root.ready() || game == null) check();
+            if (!root.ready() || game == null) throw new IOException("Superuser and Animal Company are both needed to import sounds");
+            note("Looking for emote sounds on GitHub");
+            List<Sound> found = Sound.all(Files.read(Sound.LIST));
+            if (found.isEmpty()) throw new IOException("There are no emote sounds on GitHub");
+            readInstalled();
+            List<Sound> missing = new ArrayList<>();
+            long size = 0;
+            for (Sound sound : found) {
+                Long installed = sounds.get(sound.name);
+                if (installed != null && installed == sound.size) continue;
+                missing.add(sound);
+                size += sound.size;
+            }
+            if (missing.isEmpty()) {
+                note("You already have all " + found.size() + " emote sounds");
+                return;
+            }
+            fetch(missing, size);
+            run("sounds.sh");
+            Files.clear(soundFolder());
+            note("Added " + missing.size() + " emote sounds. If the game is open, press Reload Sounds in the Sound Board");
+            readInstalled();
+        });
+    }
+
+    private void fetch(List<Sound> missing, long size) throws IOException {
+        File folder = soundFolder();
+        if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("Could not make the work folder");
+        if (folder.getUsableSpace() < size * 2 + SPARE_BYTES) throw new IOException("There is not enough free space on your headset");
+        note("Downloading " + missing.size() + " sounds, " + Math.max(size >> 20, 1) + " MB");
+        long before = 0;
+        for (Sound sound : missing) {
+            File file = new File(folder, sound.name);
+            long start = before;
+            if (file.length() != sound.size) Files.download(sound, file, total -> progress((int) ((start + total) * 100 / size)));
+            before += sound.size;
+        }
+        progress(-1);
+    }
+
+    private File soundFolder() {
+        return new File(work, "sounds");
+    }
+
     synchronized void note(String text) {
         if (log.size() >= LOG_LINES) log.removeFirst();
         log.addLast(text);
@@ -129,8 +181,8 @@ final class Launcher {
 
     private void check() throws Exception {
         synchronized (this) {
-            rootState = gameState = menuState = "wait";
-            rootText = gameText = menuText = "Checking";
+            rootState = gameState = menuState = soundState = "wait";
+            rootText = gameText = menuText = soundText = "Checking";
             publish();
         }
         findGame();
@@ -183,18 +235,31 @@ final class Launcher {
     }
 
     private void readInstalled() throws Exception {
-        if (!root.ready() || game == null) return;
+        if (!root.ready() || game == null) {
+            synchronized (this) {
+                soundState = "none";
+                soundText = "Superuser and Animal Company are needed first";
+                publish();
+            }
+            return;
+        }
         prepare();
         boolean loader = false;
         String menu = "";
+        Map<String, Long> heard = new HashMap<>();
         for (String line : root.run(script("status.sh"), line -> {})) {
             if (line.equals("loader: yes")) loader = true;
             if (line.startsWith("menu: ")) menu = line.substring(6);
+            String[] sound = line.split(" ", 3);
+            if (sound.length == 3 && sound[0].equals("sound:") && sound[1].matches("\\d{1,12}") && Sound.named(sound[2])) heard.put(sound[2], Long.parseLong(sound[1]));
         }
         synchronized (this) {
             loaderInstalled = loader;
             menuInstalled = !menu.isEmpty();
             newestInstalled = release != null && release.sha256.equals(menu);
+            sounds = heard;
+            soundState = heard.isEmpty() ? "none" : "ok";
+            soundText = heard.isEmpty() ? "None yet. Import gets them from GitHub" : heard.size() + " in your Sounds folder";
             publish();
         }
     }
@@ -215,7 +280,7 @@ final class Launcher {
     }
 
     private String script(String name) throws IOException {
-        String text = Script.build(asset("common.sh"), asset(name), game.applicationInfo.nativeLibraryDir, work.getPath());
+        String text = Script.build(asset("common.sh"), asset(name), game.applicationInfo.nativeLibraryDir, work.getPath(), game.applicationInfo.uid);
         File file = new File(work, "run.sh");
         Files.write(file, new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
         return file.getPath();
@@ -251,6 +316,7 @@ final class Launcher {
             state.put("root", part(rootState, rootText));
             state.put("game", part(gameState, gameText));
             state.put("menu", part(menuState, menuText));
+            state.put("sounds", part(soundState, soundText));
             state.put("patched", loaderInstalled && menuInstalled);
             state.put("newest", newestInstalled);
             state.put("busy", busy);
