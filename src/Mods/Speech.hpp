@@ -18,9 +18,10 @@ namespace Hamburbur::Speech {
 
     void InstallHooks();
     bool CanHear();
-    void Start();
-    void Stop();
+    void Hear(bool others, bool me);
+    bool HearsMe();
     void SetPlayers(const std::vector<std::string>& names);
+    void SetMods(const std::vector<std::string>& names);
     void SetName(const std::string& name);
     std::string WakeWords();
     void Own(const float* data, int count, int channels, int rate);

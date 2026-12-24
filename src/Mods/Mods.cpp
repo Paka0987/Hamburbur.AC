@@ -15,6 +15,7 @@
 #include "Gun.hpp"
 #include "HollowPurple.hpp"
 #include "ItemMods.hpp"
+#include "ItemWeight.hpp"
 #include "Kits.hpp"
 #include "LinePool.hpp"
 #include "Loot.hpp"
@@ -31,6 +32,7 @@
 #include "Survival.hpp"
 #include "Tags.hpp"
 #include "Travel.hpp"
+#include "VoiceChanger.hpp"
 #include "Vision.hpp"
 #include "Weapons.hpp"
 
@@ -631,6 +633,8 @@ namespace Hamburbur::Mods {
         BotWalk::Register();
         Dumper::Register();
         MenuUsers::Register();
+        VoiceChanger::Register();
+        ItemWeight::Register();
 
         AddToggle(Category::kEsp, "Player Tracers", "Lines from your hand to every player", [] { Tracers(playerTracers, false); }, {}, [] { playerTracers.Clear(); });
         AddToggle(Category::kEsp, "Player Boxes", "Boxes around every player", [] { Boxes(playerBoxes, false); }, {}, [] { playerBoxes.Clear(); });

@@ -67,6 +67,17 @@ namespace Hamburbur::BotBrain {
         const std::set<std::string, std::less<>> kAgainWords = {"another", "again", "more", "same", "usual", "extra"};
         const std::set<std::string, std::less<>> kPointWords = {"it", "that", "them", "this", "one", "ones", "instead", "but", "in", "thing", "now", "it's"};
         const std::set<std::string, std::less<>> kCleanWords = {"delete", "remove", "clean", "undo", "erase", "rid"};
+        const std::map<std::string, List, std::less<>> kSpokenMods = {
+            {"Noclip", {"no clip"}}, {"Frozone", {"fro zone", "frozen zone"}}, {"Show Waypoints", {"show way points", "way points"}}, {"Breadcrumb Trail", {"bread crumb trail", "bread crumbs"}},
+            {"No Gun Cooldown", {"no gun cool down"}}, {"No Shotgun Cooldown", {"no shotgun cool down"}}, {"Il2Cpp Dump", {"game dump"}}, {"RPC Blocker", {"r p c blocker", "rpc blocker", "blocker"}},
+            {"Unstuck", {"unstuck", "un stuck"}}, {"Joystick Fly", {"joystick fly", "fly", "flying"}}, {"Ghost Monkey", {"ghost monkey", "ghost"}}, {"Invisible", {"invisible", "invisibility"}},
+            {"Player Boxes", {"player boxes", "boxes"}}, {"Player Tracers", {"player tracers", "tracers"}}, {"Player Names", {"player names", "names"}}, {"Infinite Ammo", {"infinite ammo", "unlimited ammo"}},
+        };
+        const std::map<std::string, int, std::less<>> kSwitchWords = {{"enable", kTurnOn}, {"enabled", kTurnOn}, {"activate", kTurnOn}, {"disable", kTurnOff}, {"disabled", kTurnOff}, {"deactivate", kTurnOff}, {"toggle", kFlip}};
+        const std::map<std::string, int, std::less<>> kPressWords = {{"press", kFlip}, {"click", kFlip}, {"use", kTurnOn}, {"start", kTurnOn}, {"stop", kTurnOff}};
+        const std::set<std::string, std::less<>> kTurnWords = {"turn", "turned", "switch"};
+        const std::set<std::string, std::less<>> kModFiller = {"a", "the", "please", "my", "me", "for", "and", "now", "mod", "mods", "mode", "button", "to", "can", "you", "could", "would", "will", "just", "hey", "okay"};
+
         const std::set<std::string, std::less<>> kYesWords = {"yes", "yeah", "yep", "yup", "sure"};
         const std::set<std::string, std::less<>> kNoWords = {"no", "nope", "nah"};
         const std::set<std::string, std::less<>> kAskWords = {"will", "should", "is", "am", "are", "do", "does", "did", "can"};
@@ -417,9 +428,39 @@ namespace Hamburbur::BotBrain {
             return false;
         }
 
+        struct Turn {
+            int way = -1;
+            bool sure = false;
+            List rest;
+        };
+
+        Turn ReadTurn(const List& said) {
+            Turn turn;
+            const bool verb = AnyOf(said, kTurnWords);
+            for (std::size_t i = 0; i < said.size(); ++i) {
+                const std::string& word = said[i];
+                if (kModFiller.contains(word) || kTurnWords.contains(word)) continue;
+                const bool misheard = word == "of" && verb && (i + 1 == said.size() || (i > 0 && kTurnWords.contains(said[i - 1])));
+                const auto switches = kSwitchWords.find(word);
+                const auto presses = kPressWords.find(word);
+                if (word == "on" || word == "off" || misheard) {
+                    turn.way = word == "on" ? kTurnOn : kTurnOff;
+                    turn.sure |= verb;
+                } else if (switches != kSwitchWords.end()) {
+                    turn.way = switches->second;
+                    turn.sure = true;
+                } else if (presses != kPressWords.end() && turn.way < 0 && turn.rest.empty()) {
+                    turn.way = presses->second;
+                } else {
+                    turn.rest.push_back(Single(word));
+                }
+            }
+            return turn;
+        }
+
         bool Failed(const Request& request) {
             switch (request.wish) {
-                case Wish::None: case Wish::Confused: case Wish::UnknownItem: case Wish::UnknownPlayer: case Wish::Maybe: case Wish::AskItem: case Wish::AskPlayer: return true;
+                case Wish::None: case Wish::Confused: case Wish::UnknownMod: case Wish::UnknownItem: case Wish::UnknownPlayer: case Wish::Maybe: case Wish::AskItem: case Wish::AskPlayer: return true;
                 default: return false;
             }
         }
@@ -678,6 +719,92 @@ namespace Hamburbur::BotBrain {
         players = std::move(next);
     }
 
+    void Brain::SetMods(const List& names) {
+        mods.clear();
+        for (const std::string& name : names) {
+            Control control{name};
+            const auto known = kSpokenMods.find(name);
+            for (std::string text : known != kSpokenMods.end() ? known->second : List{name}) {
+                for (char& c : text) c = c == '&' || std::isalnum(static_cast<unsigned char>(c)) ? static_cast<char>(std::tolower(static_cast<unsigned char>(c))) : ' ';
+                List phrase;
+                std::vector<List> parts;
+                for (const std::string& token : Split(text)) {
+                    if (token == "&") phrase.push_back("and");
+                    else if (kModFiller.contains(token)) phrase.push_back(token);
+                    else Sounds(token, parts);
+                    if (!parts.empty() && token != "&" && !kModFiller.contains(token)) phrase.push_back(parts.back().front());
+                }
+                if (parts.empty()) continue;
+                control.phrases.push_back(Join(phrase));
+                control.spoken.push_back(std::move(parts));
+            }
+            if (!control.spoken.empty()) mods.push_back(std::move(control));
+        }
+    }
+
+    const Brain::Control* Brain::Match(const List& asked, float least) const {
+        const Control* best = nullptr;
+        float most = 0.0f;
+        bool tied = false;
+        for (const Control& control : mods) {
+            for (const std::vector<List>& parts : control.spoken) {
+                const auto same = std::count_if(parts.begin(), parts.end(), [&](const List& choices) {
+                    return std::any_of(choices.begin(), choices.end(), [&](const std::string& word) { return Contains(asked, word) || Contains(asked, Single(word)); });
+                });
+                const float points = 2.0f * static_cast<float>(same) / static_cast<float>(parts.size() + asked.size());
+                if (points < most || same == 0) continue;
+                tied = points == most && best != &control;
+                most = points;
+                best = &control;
+            }
+        }
+        return most >= least && !tied ? best : nullptr;
+    }
+
+    std::vector<Request> Brain::Switches(const List& said, Level level) const {
+        constexpr float kExact = 0.99f;
+        constexpr float kClose = 0.66f;
+        constexpr std::size_t kMost = 6;
+        if (mods.empty()) return {};
+        List whole;
+        for (const std::string& word : said) if (!kModFiller.contains(word)) whole.push_back(Single(word));
+        if (!whole.empty() && kPressWords.contains(whole.front())) {
+            if (const Control* exact = Match(whole, kExact)) return {{Wish::Switch, exact->name, kFlip}};
+        }
+        const Turn all = ReadTurn(said);
+        if (all.way < 0) return {};
+        const bool off = all.sure && all.way == kTurnOff;
+        if (all.rest.empty()) return off && level == Level::Named ? std::vector<Request>{{Wish::Switch, "Burger Bot", kTurnOff}} : std::vector<Request>{};
+        if (off && std::all_of(all.rest.begin(), all.rest.end(), [](const std::string& word) { return word == "everything" || word == "all"; })) return {{Wish::Switch, kEveryone, kTurnOff}};
+        if (const Control* exact = Match(all.rest, kExact)) return {{Wish::Switch, exact->name, all.way}};
+
+        std::vector<List> clauses(1);
+        for (const std::string& word : said) {
+            if (word == "and" || word == "then" || word == "also" || word == "plus") clauses.emplace_back();
+            else clauses.back().push_back(word);
+        }
+        std::vector<Request> found;
+        Turn last = all;
+        for (const List& clause : clauses) {
+            Turn turn = ReadTurn(clause);
+            const bool own = turn.way >= 0;
+            if (!own) {
+                turn.way = last.way;
+                turn.sure = last.sure;
+            }
+            last = turn;
+            if (turn.rest.empty() || found.size() >= kMost) continue;
+            const Control* mod = Match(turn.rest, turn.sure && level != Level::Chat ? kClose : kExact);
+            if (mod) {
+                const bool again = std::any_of(found.begin(), found.end(), [&](const Request& request) { return request.target == mod->name; });
+                if (!again) found.push_back({Wish::Switch, mod->name, turn.way});
+            } else if (own && turn.sure && level != Level::Chat) {
+                found.push_back({Wish::UnknownMod, Join(turn.rest)});
+            }
+        }
+        return found;
+    }
+
     std::string Brain::Player(const List& said, float least) const {
         std::string best;
         float score = 0.0f;
@@ -743,6 +870,14 @@ namespace Hamburbur::BotBrain {
         }
         for (const std::string& id : Data::mobs) add(SpokenMonster(id));
         for (const auto& [name, parts] : players) for (const List& choices : parts) for (const std::string& word : choices) add(word);
+        if (mods.empty()) return {phrases.begin(), phrases.end()};
+        for (const char* phrase : {"turn on", "turn off", "switch on", "switch off", "turn off all mods", "turn off everything", "turn everything off", "disable all mods", "all mods", "mod"}) add(phrase);
+        for (const auto& [name, way] : kSwitchWords) add(name);
+        for (const auto& [name, way] : kPressWords) add(name);
+        for (const Control& control : mods) {
+            for (const std::string& phrase : control.phrases) for (const char* before : {"", "turn on ", "turn off "}) add(before + phrase);
+            for (const std::vector<List>& parts : control.spoken) for (const List& choices : parts) for (const std::string& word : choices) add(word);
+        }
         return {phrases.begin(), phrases.end()};
     }
 
@@ -912,6 +1047,8 @@ namespace Hamburbur::BotBrain {
         }
         if (said.empty()) return named ? std::vector<Request>{{Wish::Listen}} : std::vector<Request>{};
 
+        if (std::vector<Request> switches = Switches(said, level); !switches.empty()) return switches;
+
         const bool verb = AnyOf(said, kSpawnWords) || AnyOf(said, kGoWords);
         if (now < memory.guessUntil && !verb) {
             if (AnyOf(said, kYesWords) || said == List{"please"} || said == List{"okay"}) return {memory.guess};
@@ -997,7 +1134,7 @@ namespace Hamburbur::BotBrain {
                     memory.waiting = request.wish == Wish::AskItem ? Wish::Item : Wish::ToPlayer;
                     memory.awakeUntil = now + kAwake;
                     break;
-                case Wish::Listen: case Wish::Confused: case Wish::UnknownItem: case Wish::UnknownPlayer:
+                case Wish::Listen: case Wish::Confused: case Wish::UnknownItem: case Wish::UnknownPlayer: case Wish::UnknownMod:
                     memory.awakeUntil = now + kAwake;
                     break;
                 case Wish::Quiet: case Wish::Bye:

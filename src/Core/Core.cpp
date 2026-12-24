@@ -249,6 +249,7 @@ namespace Hamburbur {
         Setting& headTrick = Choice("Yourself", "head_trick", "Head Trick", 0, {"Spin", "Backwards", "Upside Down", "Shake"});
 
         Setting& blockKills = Choice("Yourself", "block_kills", "Block Kills", 2, {"From Players", "And In Safe Zones", "Everywhere"});
+        Setting& voiceKind = Choice("Yourself", "voice_kind", "My Voice", 0, {"Squeaky", "Muffled"});
         Setting& allowPushes = Toggle("Yourself", "allow_pushes", "Heart Guns Can Push Me", false);
 
         Setting& domainItem = Choice("Domain", "domain_item", "Domain Item", 0, {"Metal Ball", "Picked Item", "Random Items"});

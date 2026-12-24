@@ -164,8 +164,7 @@ namespace Hamburbur::BotWalk {
             placed = true;
         }
 
-        void Share() {
-            const bool busy = HandMenu::IsOpen() || MenuState::panelOpen.load() || Emotes::Choosing();
+        void Share(bool busy) {
             const Vector3 head = player->Head()->GetPosition();
             const float scale = player->Scale();
             const Quaternion back = Scene::Euler(0.0f, -Heading(player->Head()->GetForward()), 0.0f);
@@ -205,8 +204,23 @@ namespace Hamburbur::BotWalk {
             reachTime = -1.0;
         }
 
+        bool MenuOpen() { return HandMenu::IsOpen() || MenuState::panelOpen.load() || Emotes::Choosing(); }
+
+        void Pause() {
+            const Vector3 still(0.0f, 0.0f, 0.0f);
+            const bool ground = Grounded();
+            if (running) Drive(still, false, ground, 0.0f);
+            running = false;
+            neckSet = false;
+            jump = Jump::Ready;
+            if (feet[0].weight <= 0.0f && feet[1].weight <= 0.0f) return Rest();
+            MoveArms(player->Body()->GetTransform(), still, false, ground, 0.0f);
+            Share(true);
+        }
+
         void Walk() {
             if (Emotes::Dancing()) return Rest();
+            if (MenuOpen()) return Pause();
             running = true;
             ::Transform* body = player->Body()->GetTransform();
             const Vector3 way = Way(body);
@@ -217,7 +231,7 @@ namespace Hamburbur::BotWalk {
             Leap(way, moving, ground, speed);
             MoveArms(body, way, moving, ground, speed);
             TurnNeck();
-            Share();
+            Share(false);
         }
     }
 
@@ -236,7 +250,7 @@ namespace Hamburbur::BotWalk {
 
     void Register() {
         Registry::AddToggle(Category::kExperimental, "Bot Movement",
-                            "Not tested. You walk and jump like a robot: left stick walks, A jumps, hold a grip to use that hand yourself", Walk, {}, Rest,
+                            "Not tested. You walk and jump like a robot: left stick walks, A jumps, hold a grip to use that hand yourself. Pauses while the menu is open", Walk, {}, Rest,
                             {"Stick Walk", "Jump Button", "Joystick Fly", "Velo Fly"});
     }
 }

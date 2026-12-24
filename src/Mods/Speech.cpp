@@ -80,6 +80,8 @@ namespace Hamburbur::Speech {
         thread_local void* currentFilter = nullptr;
 
         std::atomic<bool> wanted{false};
+        std::atomic<bool> hearOthers{false};
+        std::atomic<bool> hearMe{false};
         std::atomic<bool> ready{false};
         std::atomic<double> deafUntil{0.0};
         std::atomic<bool> started{false};
@@ -88,6 +90,7 @@ namespace Hamburbur::Speech {
         std::map<void*, Stream> streams;
         std::vector<Heard> heard;
         std::vector<std::string> players;
+        std::vector<std::string> mods;
         std::string botName;
         std::string wakeWords;
         int playersVersion = 0;
@@ -105,7 +108,7 @@ namespace Hamburbur::Speech {
 
         template <typename T>
         void Push(void* key, bool mine, const T* data, int count, int channels, int rate) {
-            if (!wanted.load() || !ready.load() || !data || count <= 0 || channels <= 0 || channels > 8) return;
+            if (!ready.load() || !(mine ? hearMe : hearOthers).load() || !data || count <= 0 || channels <= 0 || channels > 8) return;
             const double now = Runtime::Now();
             if (now < deafUntil.load()) return;
             if (rate < 8000 || rate > 192000) rate = 48000;
@@ -256,6 +259,7 @@ namespace Hamburbur::Speech {
             std::map<void*, Listener> listeners;
             std::string grammar;
             std::string name;
+            std::vector<std::string> known;
             int version = -1;
             const auto drop = [&](Listener& listener) {
                 if (listener.recognizer) vosk.destroy(listener.recognizer);
@@ -271,6 +275,7 @@ namespace Hamburbur::Speech {
                 };
                 std::vector<Turn> turns;
                 std::optional<std::vector<std::string>> names;
+                std::vector<std::string> controls;
                 std::string called;
                 int nextVersion = 0;
                 {
@@ -278,6 +283,7 @@ namespace Hamburbur::Speech {
                     nextVersion = playersVersion;
                     if (nextVersion != version) {
                         names = players;
+                        controls = mods;
                         called = botName;
                     }
                     const double now = Runtime::Now();
@@ -303,6 +309,10 @@ namespace Hamburbur::Speech {
                         wakeWords = brain.WakeWords();
                     }
                     brain.SetPlayers(*names);
+                    if (controls != known) {
+                        brain.SetMods(controls);
+                        known = std::move(controls);
+                    }
                     grammar = nlohmann::json(brain.Phrases()).dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
                     version = nextVersion;
                 }
@@ -401,17 +411,26 @@ namespace Hamburbur::Speech {
 
     bool CanHear() { return oldSink != nullptr; }
 
-    void Start() {
-        wanted = true;
-        if (!started.exchange(true)) std::thread(Work).detach();
+    void Hear(bool others, bool me) {
+        hearOthers = others;
+        hearMe = me;
+        wanted = others || me;
+        if (wanted.load() && !started.exchange(true)) std::thread(Work).detach();
     }
 
-    void Stop() { wanted = false; }
+    bool HearsMe() { return hearMe.load(); }
 
     void SetPlayers(const std::vector<std::string>& names) {
         std::scoped_lock guard(lock);
         if (players == names) return;
         players = names;
+        ++playersVersion;
+    }
+
+    void SetMods(const std::vector<std::string>& names) {
+        std::scoped_lock guard(lock);
+        if (mods == names) return;
+        mods = names;
         ++playersVersion;
     }
 

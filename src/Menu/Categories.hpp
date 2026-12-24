@@ -88,11 +88,11 @@ namespace Hamburbur::Category {
     inline constexpr const char* kOrder[] = {
             "Stick Walk", "Jump Button", "Glider", "Soft Landing", "Web Shooters", "Noclip", "Gravity Modifier",
             "Joystick Fly", "Head Fly", "Velo Fly", "Iron Man", "Up & Down", "Fly Towards Gun",
-            "Speed Boost", "Grip Speed Boost", "Dash", "Pull Mod", "Slow Time", "Time Changer",
+            "Speed Boost", "Grip Speed Boost", "No Item Weight", "Dash", "Pull Mod", "Slow Time", "Time Changer",
             "Climb Anywhere", "Platforms", "Frozone", "Spider Walk", "Wall Assist", "No Slip",
             "Teleport Gun", "Ender Pearl", "Home Trip", "Go Back", "Rewind", "Unstuck", "Void Rescue",
             "Show Waypoints", "Menu User Markers",
-            "RPC Blocker", "Size Changer", "Long Arms", "Quick Wheel", "Punch Mod", "Give Self Money",
+            "RPC Blocker", "Size Changer", "Voice Changer", "Long Arms", "Quick Wheel", "Punch Mod", "Give Self Money",
             "Ghost Monkey", "Invisible", "Rig Gun", "Grab Rig", "Fake Lag", "Spin Bot", "Head Trick",
             "Night Vision", "Head Lamp", "Wrist Info", "Performance Mode",
             "Radar", "Player Names", "Player Boxes", "Player Tracers", "Loot Names", "Monster Names", "Monster Boxes", "Monster Tracers", "Breadcrumb Trail",
@@ -112,7 +112,7 @@ namespace Hamburbur::Category {
             "Air Strike", "Hollow Purple", "Item Domain", "Item Black Hole",
             "Hand Effects", "Effect Gun", "Sound Button", "Blank Gun",
             "Emote Wheel", "Stop Emote",
-            "Burger Bot", "Test Voice",
+            "Burger Bot", "Voice Control", "Test Voice",
             "Bot Movement", "Bag Of Held Item", "Item Kit Bag", "Increase Sell Value", "Sell From Anywhere", "Il2Cpp Dump",
     };
 

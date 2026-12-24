@@ -24,13 +24,13 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 | Enabled Mods / Favorite Mods | Quick access to what you use |
 | Movement | Flying, Speed, Climbing, Stick Walk, Jump Button, Glider, Soft Landing, Web Shooters, Noclip, Gravity Modifier |
 | Teleport | Waypoints, Players, Menu Users, Teleport Gun, Ender Pearl, Home Trip, Go Back, Rewind, Unstuck, Void Rescue |
-| Yourself | Rig (Ghost Monkey, Invisible and more), RPC Blocker, Size Changer, Long Arms, Quick Wheel, Punch Mod, money |
+| Yourself | Rig (Ghost Monkey, Invisible and more), RPC Blocker, Size Changer, Voice Changer, Long Arms, Quick Wheel, Punch Mod, money |
 | Visual | ESP (radar, names, boxes, tracers, Breadcrumb Trail), Night Vision, Head Lamp, Wrist Info, Performance Mode |
 | Items | Spawn Items, Item Kit, Bags, Edit Items, Loot, Builder, Prefabs, Recall Item, Bring My Items, Item Finder |
 | Monsters | Monster List and monster spawning, Monster Shield, Monster Alarm, Freeze Monsters, Kill All Monsters |
 | Weapons | Held Weapons (ammo, fire rate, recoil), Powers (Air Strike, Hollow Purple, Item Domain, Item Black Hole), Projectile Gun |
 | Fun | Emotes, Sound Board, Hand Effects, Effect Gun, Sound Button |
-| Burger Bot | A talking bot that listens to voice chat and spawns items or teleports you when asked |
+| Burger Bot | A talking bot that listens to voice chat and spawns items or teleports you when asked, and Voice Control for your own mods |
 | Experimental | Bot Movement, Il2Cpp Dump, Increase Sell Value, Sell From Anywhere, item bags. Not tried in the game yet |
 
 ## Controls
@@ -52,6 +52,7 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 - **Climb Anywhere**: hold a grip on any wall and pull yourself along.
 - **Glider**: stretch both arms out while falling. Look down to dive.
 - **Breadcrumb Trail** draws your path so you can find the way out of a cave.
+- **No Item Weight** (Movement > Speed) stops the items you hold or wear from slowing you down.
 
 ## Your body
 
@@ -68,6 +69,10 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 ## Your size
 
 **Size Changer** in **Yourself** makes you small or big, from 0.3 to 3 times your normal size, and other players see it too. Being bigger also gives you more health, that is how the game does it. Hold the left grip and push the left stick up or down to change it, and click the stick for your normal size. **Player Size** in Yourself Settings does the same.
+
+## Your voice
+
+**Voice Changer** in **Yourself** makes others hear you squeaky or muffled. Pick which with **My Voice** in Yourself Settings. You don't hear it yourself, so ask a friend.
 
 ## RPC Blocker
 
@@ -95,7 +100,7 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 
 The **Experimental** tab has things that should work but have not been tried in the game yet.
 
-- **Bot Movement** makes you walk and jump like a robot. The left stick walks in 8 directions at one speed and stops dead, **A** crouches and jumps, and low boxes are hopped over. Your arms walk on the floor by themselves. Hold a grip to use that hand yourself. Both hands are free while the menu is open. **Walk Speed** and **Jump Strength** are in Movement Settings.
+- **Bot Movement** makes you walk and jump like a robot. The left stick walks in 8 directions at one speed and stops dead, **A** crouches and jumps, and low boxes are hopped over. Your arms walk on the floor by themselves. Hold a grip to use that hand yourself. Both hands are free while the menu is open. **Walk Speed** and **Jump Strength** are in Movement Settings. The mod pauses while the menu is open and goes on when you close it.
 - **Il2Cpp Dump** saves every class, field, offset, method and address of the running game to `dump.cs` in the menu's folder. The game keeps running and a message tells you when it is done. If a class closes the game, press it again and that class is skipped.
 - **Increase Sell Value** multiplies the money you get when items are sold, 10 times unless you change **Sell Value** in **Experimental Settings**. The price shown on the machine stays the same. It writes the game names it found to `sell-names.txt` in the menu's folder.
 - **Sell From Anywhere** sends the loose items around you to the selling machine and presses its button. Items closer to another player are left alone.
@@ -134,6 +139,17 @@ For about 14 seconds after an answer you can follow up without saying his name: 
 He talks through your mic with the voice of Flite, which runs on the headset. The first start unpacks about 80 MB of speech files. Speech is recognized on the headset. Audio is never saved or sent anywhere.
 
 Player names that are not normal words are matched by how they sound, so some names will not work.
+
+## Voice Control
+
+Turn on **Voice Control** in **Burger Bot** and switch your mods by talking. It listens only to you and does not need Burger Bot. With Burger Bot on it works too, and other players can't use it.
+
+- "Burger Bot, turn on Noclip" or "turn Noclip off"
+- "Burger Bot, turn on Speed Boost and Night Vision"
+- "Burger Bot, press Unstuck" for buttons
+- "Burger Bot, turn off all mods" turns off everything except Voice Control
+
+If you changed the bot's name, use that name. After the first command you can leave the name out for a few seconds. **Answers To** on the Burger Bot page shows how to say the name.
 
 ## Installing with the launcher
 

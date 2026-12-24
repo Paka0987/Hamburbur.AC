@@ -98,8 +98,12 @@ namespace Hamburbur::BurgerBot {
         double nextRequest = 0.0;
         double nextBeef = 0.0;
         Mod* mod = nullptr;
+        Mod* control = nullptr;
         std::mutex textLock;
         std::string lastHeard;
+
+        bool BotOn() { return mod && mod->enabled.load(); }
+        bool Listening() { return BotOn() || (control && control->enabled.load()); }
 
         void Speak(std::string text) {
             if (text.empty()) return;
@@ -371,8 +375,45 @@ namespace Hamburbur::BurgerBot {
             return letters.find("bluestar") != std::string::npos;
         }
 
+        void TurnEverythingOff() {
+            for (const auto& entry : Registry::Mods()) if (entry.get() != control) Runtime::SetEnabled(*entry, false, false);
+            Runtime::Notify("Disabled", "All mods except " + control->name);
+        }
+
+        void Turn(const Request& request) {
+            if (request.wish == Wish::UnknownMod) return Runtime::Notify("I don't know that mod", request.target);
+            if (request.target == BotBrain::kEveryone) return TurnEverythingOff();
+            const auto& mods = Registry::Mods();
+            const auto found = std::find_if(mods.begin(), mods.end(), [&](const auto& entry) { return entry->name == request.target; });
+            if (found == mods.end()) return;
+            Mod& target = **found;
+            const bool on = target.enabled.load();
+            if (target.type != ModType::Togglable && request.count == BotBrain::kTurnOff) return Runtime::Notify(target.name, "This is a button, say \"press\" to use it");
+            if (target.type == ModType::Togglable && request.count == static_cast<int>(on)) return Runtime::Notify(on ? "Already on" : "Already off", target.name);
+            Sound::Pressed();
+            Runtime::Press(target);
+        }
+
+        void TurnMods(const Speech::Heard& heard) {
+            if (!heard.mine) {
+                if (BotOn()) Speak("Only my boss can do that.");
+                return;
+            }
+            {
+                std::scoped_lock guard(textLock);
+                lastHeard = heard.text;
+            }
+            for (const Request& request : heard.requests) Turn(request);
+        }
+
         void Handle(const Speech::Heard& heard) {
             if (heard.requests.empty()) return;
+            const Wish first = heard.requests.front().wish;
+            if (first == Wish::Switch || first == Wish::UnknownMod) return TurnMods(heard);
+            if (!BotOn() || (heard.mine && !Options::botHearMe.On())) {
+                if (heard.mine && (first == Wish::Listen || first == Wish::Confused)) Runtime::Notify(Config::BotName(), "Say \"turn on\" or \"turn off\" and the name of a mod");
+                return;
+            }
             const bool rival = !heard.mine && Options::botBeef.On() && Rival(Speaker(heard));
             const bool overheard = heard.requests.front().target == BotBrain::kOverheard;
             if (rival || overheard) {
@@ -477,7 +518,6 @@ namespace Hamburbur::BurgerBot {
         }
 
         void Close() {
-            Speech::Stop();
             Drop();
             line.clear();
             made.clear();
@@ -487,9 +527,12 @@ namespace Hamburbur::BurgerBot {
 
     void Update(const std::vector<NetPlayer*>& present) {
         others.clear();
-        if (!mod || !mod->enabled.load()) return;
+        if (!Listening()) return;
+        std::vector<std::string> controls;
+        for (const auto& entry : Registry::Mods()) if (entry->available.load()) controls.push_back(entry->name);
+        Speech::SetMods(controls);
         std::vector<std::string> names;
-        for (NetPlayer* entry : present) {
+        for (NetPlayer* entry : BotOn() ? present : std::vector<NetPlayer*>{}) {
             auto other = std::make_unique<Other>();
             other->player.Set(entry);
             other->name = entry->DisplayName();
@@ -497,12 +540,14 @@ namespace Hamburbur::BurgerBot {
             others.push_back(std::move(other));
         }
         std::sort(names.begin(), names.end());
-        Speech::SetName(Config::BotName());
         Speech::SetPlayers(names);
     }
 
     void Tick() {
-        if (!mod || !mod->enabled.load()) return;
+        const bool listening = Listening();
+        if (listening) Speech::SetName(Config::BotName());
+        Speech::Hear(BotOn(), listening && (control->enabled.load() || Options::botHearMe.On()));
+        if (!listening) return;
         try {
             for (const Speech::Heard& heard : Speech::Take()) Handle(heard);
             WatchNew();
@@ -527,11 +572,13 @@ namespace Hamburbur::BurgerBot {
         return lastHeard;
     }
 
-    std::string WakeWords() { return mod && mod->enabled.load() ? Speech::WakeWords() : std::string(); }
+    std::string WakeWords() { return Listening() ? Speech::WakeWords() : std::string(); }
 
     void Register() {
-        mod = &Registry::AddToggle(Category::kBurgerBot, Category::kBurgerBot, "Say \"Burger Bot, spawn a banana\" or \"Burger Bot, TP to me\"", [] {}, [] { Speech::Start(); }, Close);
+        mod = &Registry::AddToggle(Category::kBurgerBot, Category::kBurgerBot, "Say \"Burger Bot, spawn a banana\" or \"Burger Bot, TP to me\"", [] {}, {}, Close);
         mod->supported = [] { return ItemMods::CanSpawn() && Speech::CanHear(); };
+        control = &Registry::AddToggle(Category::kBurgerBot, "Voice Control", "Say \"Burger Bot, turn on Noclip\" to switch mods. Listens only to you, also without Burger Bot", [] {});
+        control->supported = Speech::CanHear;
         Registry::AddButton(Category::kBurgerBot, "Test Voice", "The bot introduces itself through your mic",
                             [] { Speak("Hello, I am {name}. Say {name}, and then what you want."); });
     }

@@ -401,7 +401,7 @@ namespace Hamburbur {
 
         template <typename T>
         void Mix(Path path, const char* name, T* data, int count, int channels, int rate) {
-            if (Options::botHearMe.On() && (path == WebRtc || !Recent(lastOutgoing))) Speech::Own(data, count, channels, rate);
+            if (Speech::HearsMe() && (path == WebRtc || !Recent(lastOutgoing))) Speech::Own(data, count, channels, rate);
             if (!Options::boardMic.On() || !data || count <= 0 || channels <= 0) return;
             if (rate < 8000 || rate > 192000) rate = kBoardRate;
             const float gain = Options::boardVolume.Float();

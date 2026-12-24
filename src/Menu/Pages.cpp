@@ -169,6 +169,7 @@ namespace Hamburbur::Pages {
             std::vector<Row> rows = ModsWhere([](const Mod& mod) { return mod.category == Category::kBurgerBot; });
             const std::string name = Config::BotName();
             for (Row& row : rows) {
+                if (row.mod->name == "Voice Control" && row.mod->available.load()) row.tooltip = "Say \"" + name + ", turn on Noclip\" to switch mods. Listens only to you, also without " + name;
                 if (row.mod->name != Category::kBurgerBot) continue;
                 row.label = row.mod->available.load() ? name : name + " (N/A)";
                 if (row.mod->available.load()) row.tooltip = "Say \"" + name + ", spawn a banana\" or \"" + name + ", TP to me\"";

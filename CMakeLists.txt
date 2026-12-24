@@ -164,6 +164,7 @@ add_library(HamburburAC SHARED
         src/Mods/Giveaway.cpp
         src/Mods/HollowPurple.cpp
         src/Mods/ItemMods.cpp
+        src/Mods/ItemWeight.cpp
         src/Mods/Kits.cpp
         src/Mods/Loot.cpp
         src/Mods/MenuUsers.cpp
@@ -183,6 +184,7 @@ add_library(HamburburAC SHARED
         src/Mods/Tags.cpp
         src/Mods/Travel.cpp
         src/Mods/Vision.cpp
+        src/Mods/VoiceChanger.cpp
         src/Mods/Weapons.cpp
         src/Overlay/XrHands.cpp
         src/Overlay/XrHook.cpp
