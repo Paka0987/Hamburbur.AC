@@ -195,7 +195,7 @@ namespace Hamburbur::Survival {
         AddToggle(Category::kMonsters, "Monster Alarm", "Your hands buzz on the side a monster is on, faster as it gets closer", MonsterAlarm, {}, ForgetMonsters)
                 .supported = [] { return Find("MobController").IsValid(); };
         AddToggle(Category::kMonsters, "Monster Shield", "Kills monsters that come too close to you", MonsterShield, {}, [] { struck.clear(); })
-                .supported = [] { return HasMethod("MobController", "RPC_Hit", 2); };
+                .supported = Mods::CanHitMonsters;
         AddToggle(Category::kMonsters, "Freeze Monsters", "Stops monsters from walking, works on the ones your own game runs", FreezeMonsters, {}, ReleaseMonsters)
                 .supported = [] { return Find("MobController").IsValid() && BNM::Class("UnityEngine.AI", "NavMeshAgent").IsValid(); };
     }

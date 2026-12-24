@@ -45,7 +45,7 @@ namespace Hamburbur::Loot {
         }
 
         BNM::Method<void>& Mover() {
-            static BNM::Method<void> method = ItemType().GetMethod("RPC_Teleport", {"position"});
+            static BNM::Method<void> method = ItemType().GetMethod("Teleport", {"position"});
             return method;
         }
 
@@ -129,7 +129,7 @@ namespace Hamburbur::Loot {
         }
     }
 
-    bool Supported() { return HasMethod("GrabbableObject", "get_isAttached", 0) && HasMethod("GrabbableObject", "RPC_Teleport", 1) && Prefabs::CanDelete(); }
+    bool Supported() { return HasMethod("GrabbableObject", "get_isAttached", 0) && HasMethod("GrabbableObject", "Teleport", 1) && Prefabs::CanDelete(); }
 
     bool Busy() { return !parcels.empty(); }
 

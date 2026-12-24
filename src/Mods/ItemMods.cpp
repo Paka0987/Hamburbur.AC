@@ -447,7 +447,7 @@ namespace Hamburbur::ItemMods {
         }
 
         void BringItems() {
-            static BNM::Method<void> teleport = ObjectType().GetMethod("RPC_Teleport", {"position"});
+            static BNM::Method<void> teleport = ObjectType().GetMethod("Teleport", {"position"});
             const Vector3 centre = InFront(1.2f);
             ForSpawned("Bring My Items", [&](::Component* item, int index) {
                 if (Prefabs::Mine(item) && !IsHeld(item)) teleport[Grabbable(item)](centre + Spread(index));
@@ -533,9 +533,12 @@ namespace Hamburbur::ItemMods {
     void HoldShot(::Component* object) { KeepShot(object); }
 
     void Despawn(::Component* object) {
-        static BNM::Method<void> despawn = ObjectType().GetMethod("Despawn", 0);
+        static BNM::Method<void> despawn = ObjectType().GetMethod("Despawn", {"despawnStuckChildren"});
+        static BNM::Method<void> older = ObjectType().GetMethod("Despawn", 0);
         ::Component* item = Grabbable(object);
-        if (item && despawn.IsValid()) despawn[item]();
+        if (!item) return;
+        if (despawn.IsValid()) despawn[item](false);
+        else if (older.IsValid()) older[item]();
     }
 
     void Push(::Component* object, Vector3 velocity) {
@@ -635,7 +638,7 @@ namespace Hamburbur::ItemMods {
             ForSpawned("Randomize My Items", [](::Component* item, int) { Apply(item, RandomLook()); });
         }).supported = CanEdit;
         AddButton(Category::kItems, "Bring My Items", "Teleports every item you spawned in front of you", BringItems)
-                .supported = [] { return HasMethod("GrabbableObject", "RPC_Teleport", 1); };
+                .supported = [] { return HasMethod("GrabbableObject", "Teleport", 1); };
         AddToggle(Category::kItems, "Item Finder", "Lines to every copy of the picked item on the map", ItemFinder, {}, StopFinder).supported = CanReadId;
     }
 }

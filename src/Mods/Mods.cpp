@@ -535,9 +535,15 @@ namespace Hamburbur::Mods {
 
     bool NoclipActive() { return noclipActive; }
 
+    bool CanHitMonsters() { return HasMethod("MobController", "RPC_Hit", 4) || HasMethod("MobController", "RPC_Hit", 2); }
+
     void HitMonster(::Component* mob) {
-        static BNM::Method<void> method = MobType().GetMethod("RPC_Hit", {"damage", "point"});
-        method[mob](999999, mob->GetTransform()->GetPosition());
+        static BNM::Method<void> method = MobType().GetMethod("RPC_Hit", {"damage", "point", "isCritical", "playerId"});
+        static BNM::Method<void> older = MobType().GetMethod("RPC_Hit", {"damage", "point"});
+        static BNM::Method<int> own = NetPlayer::Type().GetMethod("get_localPlayerID", 0);
+        const Vector3 point = mob->GetTransform()->GetPosition();
+        if (method.IsValid()) method[mob](999999, point, false, own.IsValid() ? own() : -1);
+        else if (older.IsValid()) older[mob](999999, point);
     }
 
     void Register() {
@@ -643,7 +649,7 @@ namespace Hamburbur::Mods {
         needs({"Effect Gun", "Hand Effects"}, [] { return HasMethod("ParticleManager", "Play", 5); });
         needs({"Sound Button"}, [] { return HasMethod("SFXManager", "PlaySFXNetworked", 4); });
         needs({"Give Self Money"}, [] { return HasMethod("GameManager", "AddPlayerMoney", 1); });
-        needs({"Kill All Monsters"}, [] { return HasMethod("MobController", "RPC_Hit", 2); });
+        needs({"Kill All Monsters"}, CanHitMonsters);
         needs({"Rainbow Monsters"}, [] { return HasMethod("MobController", "RPC_SetColorHSV", 4); });
         needs({"Monster Tracers", "Monster Boxes"}, [] { return MobType().IsValid(); });
     }
