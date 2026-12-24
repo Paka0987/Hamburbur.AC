@@ -152,7 +152,7 @@ namespace Hamburbur::Rig {
         }
 
         void WarnAboutButton(const char* name) {
-            if (Options::menuButton.Int() == kMenuButtons[Options::ghostButton.Int()]) Runtime::Notify(name, "The Ghost Button opens the menu, pick another in Rig Settings");
+            if (Options::menuButton.Int() == kMenuButtons[Options::ghostButton.Int()]) Runtime::Notify(name, "The Ghost Button opens the menu, pick another in Yourself Settings");
         }
 
         void Outline() {
@@ -248,6 +248,6 @@ namespace Hamburbur::Rig {
         add(kCarry, "Hold right grip to carry your body in your hand, let go to leave it there", Carry, [] { Start(Mode::Placed); }, Stop, Others(kCarry));
         add(kLag, "Your body only moves every now and then, like a bad connection", Outline, [] { Start(Mode::Late); }, Stop, Others(kLag));
         add("Spin Bot", "Your body spins around while you walk normally", [] {}, [] { spinning = true; }, [] { spinning = false; });
-        add("Head Trick", "Others see your head spinning, backwards or upside down, pick one in Rig Settings", [] {}, [] { trick = true; }, [] { trick = false; });
+        add("Head Trick", "Others see your head spinning, backwards or upside down, pick one in Yourself Settings", [] {}, [] { trick = true; }, [] { trick = false; });
     }
 }

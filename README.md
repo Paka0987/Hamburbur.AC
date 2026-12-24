@@ -20,23 +20,18 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 
 | Category | What is inside |
 | --- | --- |
-| Settings | Themes, menu, color, animation, sound, notifications, laser panel, mod settings and presets |
+| Settings | Mod settings, themes, menu, color, animation, sound, notifications, laser panel, presets and credits |
 | Enabled Mods / Favorite Mods | Quick access to what you use |
-| Movement | Flying, Speed, Climbing, Stick Walk, Jump Button, Glider, Soft Landing, Noclip, Gravity Modifier |
-| Teleport | Waypoints, Players, Go Back, Unstuck, Home Trip, Rewind, Void Rescue, Teleport Gun, Fly Towards Gun, Ender Pearl |
-| Yourself | Quick Wheel, Size Changer, Long Arms, money, RPC Blocker |
-| Rig | Ghost Monkey, Invisible, Rig Gun, Grab Rig, Fake Lag, Spin Bot, Head Trick |
-| Visual | Tracers and boxes, Player Names, Monster Names, Loot Names, Wrist Info, Radar, Night Vision, Head Lamp, Breadcrumb Trail, Performance Mode |
-| Items | Recall Item, Item Kit, Send Nearby Loot, Auto Send Loot, Gather Loot, Loot Gun, Item List, Spawn Items, Edit Items, Builder, Item Domain, Item Black Hole, Item Finder |
-| Monsters | Monster List and monster spawning, Monster Alarm, Monster Shield, Freeze Monsters |
-| Prefabs | Prefab List, spawning and deleting |
-| Weapons | Held Weapons (ammo, fire rate, recoil) and Projectiles (Projectile Gun, Air Strike) |
-| Fun | Hollow Purple, effects, sounds |
-| Emotes | Emote Wheel |
-| Sound Board | Plays your own sound files |
-| Experimental | Bot Movement, Il2Cpp Dump, Increase Sell Value, Sell From Anywhere, item bags. Not tried in the game yet |
+| Movement | Flying, Speed, Climbing, Stick Walk, Jump Button, Glider, Soft Landing, Web Shooters, Noclip, Gravity Modifier |
+| Teleport | Waypoints, Players, Menu Users, Teleport Gun, Ender Pearl, Home Trip, Go Back, Rewind, Unstuck, Void Rescue |
+| Yourself | Rig (Ghost Monkey, Invisible and more), RPC Blocker, Size Changer, Long Arms, Quick Wheel, Punch Mod, money |
+| Visual | ESP (radar, names, boxes, tracers, Breadcrumb Trail), Night Vision, Head Lamp, Wrist Info, Performance Mode |
+| Items | Spawn Items, Item Kit, Bags, Edit Items, Loot, Builder, Prefabs, Recall Item, Bring My Items, Item Finder |
+| Monsters | Monster List and monster spawning, Monster Shield, Monster Alarm, Freeze Monsters, Kill All Monsters |
+| Weapons | Held Weapons (ammo, fire rate, recoil), Powers (Air Strike, Hollow Purple, Item Domain, Item Black Hole), Projectile Gun |
+| Fun | Emotes, Sound Board, Hand Effects, Effect Gun, Sound Button |
 | Burger Bot | A talking bot that listens to voice chat and spawns items or teleports you when asked |
-| Menu Users | Shows who else in your code uses this menu |
+| Experimental | Bot Movement, Il2Cpp Dump, Increase Sell Value, Sell From Anywhere, item bags. Not tried in the game yet |
 
 ## Controls
 
@@ -44,7 +39,8 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 - Touch a button with your other hand to press it.
 - Hold the grip on the menu hand while touching a mod to add it to Favorite Mods.
 - A name ending in `>` opens another page. The return button goes back one page.
-- **Quick Wheel** (in Yourself): hold the left stick in, point at a favorite mod and let go to switch it. Let go in the middle to cancel. The button can be changed in Settings > Mod Settings.
+- **Settings >** at the end of a page opens the settings for the mods on that page. All of them are also in Settings > Mod Settings.
+- **Quick Wheel** (in Yourself): hold the left stick in, point at a favorite mod and let go to switch it. Let go in the middle to cancel. The button can be changed in Settings > Menu Settings.
 - Mods marked `(N/A)` were not found in your game version.
 
 ## Getting around
@@ -59,7 +55,7 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 
 ## Your body
 
-The **Rig** tab changes the body other players see. You keep walking around normally, and thin lines show you where your body is.
+**Yourself > Rig** changes the body other players see. You keep walking around normally, and thin lines show you where your body is.
 
 - **Ghost Monkey** leaves your body frozen where you are while you walk out of it. Tap **A** to get it back and tap again to freeze it at the new place.
 - **Invisible** sends your body far away so nobody can see you. Tap **A** to show or hide yourself. Others probably can't hear you while you are gone, because voices come from the body.
@@ -67,11 +63,15 @@ The **Rig** tab changes the body other players see. You keep walking around norm
 - **Grab Rig**: hold the right grip to carry your body in your hand, let go to leave it there.
 - **Fake Lag** makes your body move only every now and then.
 - **Spin Bot** spins your body. **Head Trick** spins, flips or shakes only your head.
-- **Rig Settings** has the button for Ghost Monkey and Invisible, the lag time, the spin speed and the head trick. Pick another button there if you jump with A.
+- **Yourself Settings** has the button for Ghost Monkey and Invisible, the lag time, the spin speed and the head trick. Pick another button there if you jump with A.
 
 ## Your size
 
-**Size Changer** in **Yourself** makes you small or big, from 0.3 to 3 times your normal size, and other players see it too. Being bigger also gives you more health, that is how the game does it. Hold the left grip and push the left stick up or down to change it, and click the stick for your normal size. **Player Size** in Movement Settings does the same.
+**Size Changer** in **Yourself** makes you small or big, from 0.3 to 3 times your normal size, and other players see it too. Being bigger also gives you more health, that is how the game does it. Hold the left grip and push the left stick up or down to change it, and click the stick for your normal size. **Player Size** in Yourself Settings does the same.
+
+## RPC Blocker
+
+**RPC Blocker** in **Yourself** stops other players from pushing, teleporting, killing or stunning you. **Block Kills** in Yourself Settings picks where you can still get hurt. Your own Heart Gun shots always move you. Turn on **Heart Guns Can Push Me** if friends should be able to push and pull you with theirs.
 
 ## Looting
 
@@ -87,7 +87,7 @@ The **Rig** tab changes the body other players see. You keep walking around norm
 ## Spawning items
 
 - Batches, guns and launchers can make up to 250 items. Set it in Settings > Mod Settings. Big amounts come out over a few seconds instead of all at once. The oldest items are deleted past 250, or past **Most Objects At Once** for guns and Item Rain.
-- **Giveaway Bags** (Items > Spawn Items) drops big bags in front of you, each filled with up to 30 rare items. **Bag Settings** picks how many bags, how many items in each, and whether they hold rare items, random items or the item you picked.
+- **Giveaway Bags** (Items > Bags) drops big bags in front of you, each filled with up to 30 rare items. **Bag Settings** picks how many bags, how many items in each, and whether they hold rare items, random items or the item you picked.
 - **Money Bags** are green bags full of gold bars, gold coins, rubies, gold ore, trophies and one money gun. Sell the bag itself: it is worth 1,000,000 on its own. **Money Bag Worth** in **Bag Settings** goes from 10,000 to 5,000,000. If the machine does not take bags, a gold bar with that worth drops next to it.
 - Monsters stay at 10 at a time, because more of them can crash the game.
 

@@ -388,6 +388,6 @@ namespace Hamburbur::Travel {
         AddToggle(Category::kTeleport, "Rewind", "Hold the left stick in to fly back the way you came", Rewind, {}, [] { rewinding = false; });
         AddToggle(Category::kTeleport, "Void Rescue", "Brings you back if you fall out of the map", VoidRescue, {}, [] { fallingSince = 0.0; });
         AddToggle(Category::kWaypoints, "Show Waypoints", "Tall beams at your saved spots, seen through walls", ShowWaypoints, {}, [] { beams.Clear(); });
-        AddToggle(Category::kVisual, "Breadcrumb Trail", "Draws the path you took so you can find your way out", BreadcrumbTrail, {}, ClearTrail);
+        AddToggle(Category::kEsp, "Breadcrumb Trail", "Draws the path you took so you can find your way out", BreadcrumbTrail, {}, ClearTrail);
     }
 }

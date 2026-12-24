@@ -567,14 +567,14 @@ namespace Hamburbur::Mods {
         AddToggle(Category::kClimbing, "Wall Assist", "Hold grip on a wall to be pulled towards it", WallAssist);
         AddToggle(Category::kSpeed, "Pull Mod", "Hold grip while pushing off to go further", PullMod);
         AddToggle(Category::kClimbing, "No Slip", "Your hands never slide", [] { slipFields.Apply(0.0f); }, {}, [] { slipFields.Restore(); });
-        AddToggle(Category::kSelf, "Long Arms", "Uses the arm length from Movement Settings", LongArms, {}, RestoreArms, {"Size Changer"});
+        AddToggle(Category::kSelf, "Long Arms", "Uses the arm length from Yourself Settings", LongArms, {}, RestoreArms, {"Size Changer"});
         Size::Register();
         AddToggle(Category::kSpeed, "Time Changer", "Uses the time scale from Movement Settings",
                   [] { ::Time::SetTimeScale(Options::timeScale.Float()); }, {}, [] { ::Time::SetTimeScale(1.0f); });
         AddToggle(Category::kSpeed, "Slow Time", "Caps your own speed at 1.5 m/s", SlowTime);
         AddToggle(Category::kSelf, "Punch Mod", "Other players can punch you around", PunchMod, {}, [] { punchHands.clear(); });
         AddToggle(Category::kTeleport, "Ender Pearl", "Hold right grip, throw, and teleport where it lands", EnderPearl, {}, ClearPearl);
-        AddToggle(Category::kClimbing, "Web Shooters", "Hold a trigger to swing from a web", WebShooters, {}, ClearWebs);
+        AddToggle(Category::kMovement, "Web Shooters", "Hold a trigger to swing from a web", WebShooters, {}, ClearWebs);
 
         const auto addGun = [](const char* category, const char* name, const char* description, Gun& gun, float delay, Gun::Action action) {
             AddToggle(category, name, description, [&gun, delay, action] { gun.Tick(delay == kSpawnRate ? ItemMods::SpawnDelay() : delay, action); }, {}, [&gun] { gun.Hide(); }, kGunNames);
@@ -582,7 +582,7 @@ namespace Hamburbur::Mods {
         addGun(Category::kFun, "Blank Gun", "Shows the gun without doing anything", blankGun, -1.0f, [](const RaycastHit&) {});
         addGun(Category::kTeleport, "Teleport Gun", "Grip to aim, trigger to teleport there", teleportGun, -1.0f,
                [](const RaycastHit& hit) { player->Teleport(hit.point + hit.normal * 0.5f); });
-        addGun(Category::kTeleport, "Fly Towards Gun", "Grip to aim, hold trigger to fly there", flyGun, 0.0f, [](const RaycastHit& hit) {
+        addGun(Category::kFlying, "Fly Towards Gun", "Grip to aim, hold trigger to fly there", flyGun, 0.0f, [](const RaycastHit& hit) {
             const Vector3 path = hit.point - player->Body()->GetTransform()->GetPosition();
             if (path.magnitude() > 0.5f) player->Rigid()->SetVelocity(Vector3::Normalize(path) * Options::flySpeed.Float());
         });
@@ -598,7 +598,7 @@ namespace Hamburbur::Mods {
         AddButton(Category::kMonsters, "Spawn Monster", "Spawns the picked monster in front of you", [] {
             SpawnPickedMonster(player->Head()->GetPosition() + Flat(player->Head()->GetForward()) * 3.0f);
         });
-        AddButton(Category::kFun, "Hollow Purple", "Red and blue balls merge into a purple ball that shoots forward", HollowPurple::Cast)
+        AddButton(Category::kPowers, "Hollow Purple", "Red and blue balls merge into a purple ball that shoots forward", HollowPurple::Cast)
                 .supported = HollowPurple::Supported;
         AddButton(Category::kSelf, "Give Self Money", "Adds 999999 to your own money", [] { AddMoney(999999); });
         AddButton(Category::kMonsters, "Kill All Monsters", "Kills every monster on the map", KillMonsters);
@@ -632,10 +632,10 @@ namespace Hamburbur::Mods {
         Dumper::Register();
         MenuUsers::Register();
 
-        AddToggle(Category::kVisual, "Player Tracers", "Lines from your hand to every player", [] { Tracers(playerTracers, false); }, {}, [] { playerTracers.Clear(); });
-        AddToggle(Category::kVisual, "Player Boxes", "Boxes around every player", [] { Boxes(playerBoxes, false); }, {}, [] { playerBoxes.Clear(); });
-        AddToggle(Category::kVisual, "Monster Tracers", "Lines from your hand to every monster", [] { Tracers(mobTracers, true); }, {}, [] { mobTracers.Clear(); });
-        AddToggle(Category::kVisual, "Monster Boxes", "Boxes around every monster", [] { Boxes(mobBoxes, true); }, {}, [] { mobBoxes.Clear(); });
+        AddToggle(Category::kEsp, "Player Tracers", "Lines from your hand to every player", [] { Tracers(playerTracers, false); }, {}, [] { playerTracers.Clear(); });
+        AddToggle(Category::kEsp, "Player Boxes", "Boxes around every player", [] { Boxes(playerBoxes, false); }, {}, [] { playerBoxes.Clear(); });
+        AddToggle(Category::kEsp, "Monster Tracers", "Lines from your hand to every monster", [] { Tracers(mobTracers, true); }, {}, [] { mobTracers.Clear(); });
+        AddToggle(Category::kEsp, "Monster Boxes", "Boxes around every monster", [] { Boxes(mobBoxes, true); }, {}, [] { mobBoxes.Clear(); });
 
         const auto needs = [](std::initializer_list<const char*> names, std::function<bool()> test) {
             for (const auto& mod : Registry::Mods()) {

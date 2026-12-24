@@ -212,7 +212,7 @@ namespace Hamburbur::BlackHole {
     }
 
     void Register() {
-        Registry::AddButton(Category::kItems, kTitle, "Throws a black hole that pulls in loose items, crushes them together and blasts them out", Throw)
+        Registry::AddButton(Category::kPowers, kTitle, "Throws a black hole that pulls in loose items, crushes them together and blasts them out", Throw)
                 .supported = [] { return HasMethod("GrabbableObject", "get_isAttached", 0) && Prefabs::CanDelete(); };
     }
 }

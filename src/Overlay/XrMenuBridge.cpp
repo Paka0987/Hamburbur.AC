@@ -37,6 +37,8 @@ namespace {
 
     Look look;
     std::string current = Pages::kMain;
+    std::string aside;
+    std::string asideFrom;
     int listPage = 0;
     double pageOpened = 0.0;
     double menuOpened = 0.0;
@@ -131,6 +133,7 @@ namespace {
     }
 
     void Open(const std::string& category) {
+        if (category == aside && Pages::Parent(category) == current) aside.clear();
         current = category;
         listPage = 0;
         pageOpened = ImGui::GetTime();
@@ -143,19 +146,28 @@ namespace {
         typing = Typing::Name;
     }
 
+    void OpenAside(const std::string& category) {
+        aside = category;
+        asideFrom = current;
+        Open(category);
+    }
+
+    std::string Back() { return current == aside ? asideFrom : Pages::Parent(current); }
+
     void Prepare(std::vector<Row>& rows) {
         for (Row& row : rows) {
-            if (!row.target.empty()) row.click = [target = row.target] { Open(target); };
+            if (row.aside) row.click = [target = row.target] { OpenAside(target); };
+            else if (!row.target.empty()) row.click = [target = row.target] { Open(target); };
             else if (row.ask) row.click = [ask = *row.ask] { AskName(ask); };
         }
     }
 
     std::vector<Row> CurrentRows() {
         std::vector<Row> rows = search.empty() ? Pages::Rows(current) : Pages::Search(search);
-        if (search.empty() && Pages::Parent(current) != Pages::kMain) {
+        if (search.empty() && Back() != Pages::kMain) {
             Row back;
-            back.label = "< " + Pages::Label(Pages::Parent(current));
-            back.target = Pages::Parent(current);
+            back.label = "< " + Pages::Label(Back());
+            back.target = Back();
             rows.insert(rows.begin(), std::move(back));
         }
         Prepare(rows);

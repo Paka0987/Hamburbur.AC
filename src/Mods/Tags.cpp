@@ -216,13 +216,13 @@ namespace Hamburbur::Tags {
 
     void Register() {
         using namespace Registry;
-        AddToggle(Category::kVisual, "Player Names", "Names and distance over every player, seen through walls", PlayerNames);
-        AddToggle(Category::kVisual, "Monster Names", "Shows what each monster is and how far away", MonsterNames)
+        AddToggle(Category::kEsp, "Player Names", "Names and distance over every player, seen through walls", PlayerNames);
+        AddToggle(Category::kEsp, "Monster Names", "Shows what each monster is and how far away", MonsterNames)
                 .supported = [] { return Find("MobController").IsValid(); };
-        AddToggle(Category::kVisual, "Loot Names", "Names the loose items around you, seen through walls", LootNames, {}, [] { named.Forget(); }).supported = Readable;
+        AddToggle(Category::kEsp, "Loot Names", "Names the loose items around you, seen through walls", LootNames, {}, [] { named.Forget(); }).supported = Readable;
         AddToggle(Category::kVisual, "Wrist Info", "Look at your free hand to see the time, FPS, players, closest monster and waypoint", WristInfo)
                 .supported = [] { return HasMethod("GorillaLocomotion", "get_playerScale", 0); };
-        AddToggle(Category::kVisual, "Radar", "Look at your free hand for a small map: O players, X monsters, * loose items", Radar, {}, StopRadar)
+        AddToggle(Category::kEsp, "Radar", "Look at your free hand for a small map: O players, X monsters, * loose items", Radar, {}, StopRadar)
                 .supported = [] { return HasMethod("GorillaLocomotion", "get_playerScale", 0); };
     }
 }

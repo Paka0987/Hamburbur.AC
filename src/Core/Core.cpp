@@ -172,8 +172,8 @@ namespace Hamburbur {
         Setting& gravityType = Choice("Movement", "gravity_type", "Gravity Modifier", 1, {"Zero", "Low", "High", "Reverse"});
         Setting& wallStrength = Integer("Movement", "wall_strength", "Wall Assist Strength", 5, 1, 20);
         Setting& pullStrength = Integer("Movement", "pull_strength", "Pull Strength", 3, 1, 10);
-        Setting& armLength = Decimal("Movement", "arm_length", "Arm Length", 1.25f, 1, 2.5f, 0.05f);
-        Setting& playerSize = Decimal("Movement", "player_size", "Player Size", 1, 0.3f, 3, 0.1f);
+        Setting& armLength = Decimal("Yourself", "arm_length", "Arm Length", 1.25f, 1, 2.5f, 0.05f);
+        Setting& playerSize = Decimal("Yourself", "player_size", "Player Size", 1, 0.3f, 3, 0.1f);
         Setting& timeScale = Decimal("Movement", "time_scale", "Time Scale", 0.5f, 0.2f, 2, 0.1f);
         Setting& dashStrength = Integer("Movement", "dash_strength", "Dash Strength", 8, 1, 30);
         Setting& walkSpeed = Integer("Movement", "walk_speed", "Walk Speed", 4, 1, 15);
@@ -212,9 +212,9 @@ namespace Hamburbur {
         Setting& alarmRange = Integer("Monster", "alarm_range", "Alarm Range (m)", 20, 5, 60, 5);
         Setting& shieldRange = Integer("Monster", "shield_range", "Shield Range (m)", 5, 2, 20);
 
-        Setting& lootRange = Integer("Loot", "loot_range", "Nearby Loot Range (m)", 10, 3, 40);
+        Setting& lootRange = Integer("Item", "loot_range", "Nearby Loot Range (m)", 10, 3, 40);
 
-        Setting& quickButton = Choice("Quick Wheel", "quick_button", "Quick Wheel Button", 0, {"Left Stick Click", "Right Stick Click", "Left X", "Right A"});
+        Setting& quickButton = Choice("Menu", "quick_button", "Quick Wheel Button", 0, {"Left Stick Click", "Right Stick Click", "Left X", "Right A"});
 
         Setting& item = Choice("Item", "item", "Item", 0, Data::items);
         Setting& mob = Choice("Item", "mob", "Monster", 11, Data::mobs);
@@ -243,12 +243,13 @@ namespace Hamburbur {
 
         Setting& sellValue = Integer("Experimental", "sell_value", "Sell Value (Times)", 10, 2, 100);
 
-        Setting& ghostButton = Choice("Rig", "ghost_button", "Ghost Button", 1, {"None", "Right A", "Right B", "Left X"});
-        Setting& fakeLag = Decimal("Rig", "fake_lag", "Fake Lag (Seconds)", 0.6f, 0.1f, 3.0f, 0.1f);
-        Setting& spinSpeed = Integer("Rig", "spin_speed", "Spin Speed", 720, 90, 1800, 90);
-        Setting& headTrick = Choice("Rig", "head_trick", "Head Trick", 0, {"Spin", "Backwards", "Upside Down", "Shake"});
+        Setting& ghostButton = Choice("Yourself", "ghost_button", "Ghost Button", 1, {"None", "Right A", "Right B", "Left X"});
+        Setting& fakeLag = Decimal("Yourself", "fake_lag", "Fake Lag (Seconds)", 0.6f, 0.1f, 3.0f, 0.1f);
+        Setting& spinSpeed = Integer("Yourself", "spin_speed", "Spin Speed", 720, 90, 1800, 90);
+        Setting& headTrick = Choice("Yourself", "head_trick", "Head Trick", 0, {"Spin", "Backwards", "Upside Down", "Shake"});
 
-        Setting& blockKills = Choice("Protection", "block_kills", "Block Kills", 2, {"From Players", "And In Safe Zones", "Everywhere"});
+        Setting& blockKills = Choice("Yourself", "block_kills", "Block Kills", 2, {"From Players", "And In Safe Zones", "Everywhere"});
+        Setting& allowPushes = Toggle("Yourself", "allow_pushes", "Heart Guns Can Push Me", false);
 
         Setting& domainItem = Choice("Domain", "domain_item", "Domain Item", 0, {"Metal Ball", "Picked Item", "Random Items"});
         Setting& domainColour = Choice("Domain", "domain_colour", "Domain Color", 0, {"Purple", "Red", "Blue", "Rainbow", "Item Settings"});
@@ -282,7 +283,7 @@ namespace Hamburbur {
         Setting& emoteHover = Toggle("Emotes", "emote_hover", "Emotes Hover You", true);
         Setting& emoteHeight = Decimal("Emotes", "emote_height", "Emote Hover Height", 1.0f, 0.2f, 5.0f, 0.2f);
 
-        Setting& showMenuUser = Toggle("Menu Users", "show_menu_user", "Show Others I Use This Menu", true);
+        Setting& showMenuUser = Toggle("Menu", "show_menu_user", "Show Others I Use This Menu", true);
 
         Setting& botVoice = Toggle("Burger Bot", "bot_voice", "Bot Answers Out Loud", true);
         Setting& botHearMe = Toggle("Burger Bot", "bot_hear_me", "Bot Listens To You Too", true);
@@ -303,7 +304,7 @@ namespace Hamburbur {
         Setting& border = Integer("Laser Panel", "border", "Border Width", 3, 0, 10);
         Setting& fontScale = Decimal("Laser Panel", "font_scale", "Font Scale", 1, 0.7f, 1.5f, 0.05f);
 
-        Setting& lastCategory = Integer("", "last_page", "Last Page", -1, -1, 100);
+        Setting& lastCategory = Integer("", "last_category", "Last Page", -1, -1, 100);
     }
 
     namespace Registry {

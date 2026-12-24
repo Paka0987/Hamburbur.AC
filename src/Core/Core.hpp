@@ -245,6 +245,7 @@ namespace Hamburbur {
         extern Setting& spinSpeed;
         extern Setting& headTrick;
         extern Setting& blockKills;
+        extern Setting& allowPushes;
         extern Setting& domainItem;
         extern Setting& domainColour;
         extern Setting& domainCount;

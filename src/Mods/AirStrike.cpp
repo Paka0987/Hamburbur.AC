@@ -134,7 +134,7 @@ namespace Hamburbur::AirStrike {
     }
 
     void Register() {
-        Registry::AddToggle(Category::kProjectiles, kTitle, "Grip to aim, trigger marks a spot, then rockets rain down on it", [] { gun.Tick(-1.0f, Call); },
+        Registry::AddToggle(Category::kPowers, kTitle, "Grip to aim, trigger marks a spot, then rockets rain down on it", [] { gun.Tick(-1.0f, Call); },
                             {}, [] { gun.Hide(); }, kGunNames).supported = Prefabs::CanSpawn;
     }
 }

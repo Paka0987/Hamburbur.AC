@@ -11,6 +11,7 @@
 #include <cctype>
 #include <cstdio>
 #include <iterator>
+#include <unordered_map>
 
 namespace Hamburbur::Pages {
     namespace {
@@ -71,10 +72,28 @@ namespace Hamburbur::Pages {
             return row;
         }
 
+        std::vector<Mod*> SortMods() {
+            std::unordered_map<std::string, int> places;
+            for (const char* name : Category::kOrder) places.emplace(name, static_cast<int>(places.size()));
+            const auto place = [&](const Mod* mod) {
+                const auto found = places.find(mod->name);
+                return found != places.end() ? found->second : static_cast<int>(places.size());
+            };
+            std::vector<Mod*> mods;
+            for (const auto& mod : Registry::Mods()) mods.push_back(mod.get());
+            std::stable_sort(mods.begin(), mods.end(), [&](const Mod* left, const Mod* right) { return place(left) < place(right); });
+            return mods;
+        }
+
+        const std::vector<Mod*>& Sorted() {
+            static const std::vector<Mod*> mods = SortMods();
+            return mods;
+        }
+
         template <typename Test>
         std::vector<Row> ModsWhere(Test test) {
             std::vector<Row> rows;
-            for (const auto& mod : Registry::Mods()) if (test(*mod)) rows.push_back(ModRow(*mod));
+            for (Mod* mod : Sorted()) if (test(*mod)) rows.push_back(ModRow(*mod));
             return rows;
         }
 
@@ -235,11 +254,14 @@ namespace Hamburbur::Pages {
             for (const std::string& category : Registry::Categories()) {
                 if (!listed(category)) tree.push_back({category, kMain});
             }
-            tree.push_back({kCredits, kMain});
+            tree.push_back({kModSettings, kSettings});
             tree.push_back({kThemes, kSettings});
             for (const char* group : Category::kMenuSettingGroups) tree.push_back({group + kSuffix, kSettings});
-            tree.push_back({kModSettings, kSettings});
             tree.push_back({kConfig, kSettings});
+            tree.push_back({kCredits, kSettings});
+            for (const Category::Place& group : Category::kModSettingGroups) {
+                tree.push_back({group.name + kSuffix, *group.parent ? group.parent + kSuffix : kModSettings});
+            }
             for (const std::string& group : Registry::SettingGroups()) {
                 if (!listed(group + kSuffix)) tree.push_back({group + kSuffix, kModSettings});
             }
@@ -291,6 +313,13 @@ namespace Hamburbur::Pages {
         const bool mixed = category != kMain && category != kSettings && category != kModSettings;
         for (const std::string& name : Children(category)) rows.push_back(LinkRow(name, mixed));
         Append(rows, Content(category));
+        for (const Category::Place& page : Category::kSettingsOf) {
+            if (category != page.name) continue;
+            Row row = LinkRow(page.parent + kSuffix, true);
+            row.label = "Settings >";
+            row.aside = true;
+            rows.push_back(std::move(row));
+        }
         return rows;
     }
 

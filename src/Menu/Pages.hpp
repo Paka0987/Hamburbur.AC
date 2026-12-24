@@ -26,6 +26,7 @@ namespace Hamburbur::Pages {
         std::string target;
         bool active = false;
         bool fixed = true;
+        bool aside = false;
         std::optional<Ask> ask;
         Mod* mod = nullptr;
         Setting* setting = nullptr;

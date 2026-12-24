@@ -303,7 +303,7 @@ namespace Hamburbur::Domain {
     }
 
     void Register() {
-        Registry::AddButton(Category::kItems, "Item Domain", "Builds a dome of items around you, press again to delete it", Press)
+        Registry::AddButton(Category::kPowers, "Item Domain", "Builds a dome of items around you, press again to delete it", Press)
                 .supported = [] { return ItemMods::CanSpawn() && ItemMods::CanEdit() && Prefabs::CanDelete(); };
     }
 }

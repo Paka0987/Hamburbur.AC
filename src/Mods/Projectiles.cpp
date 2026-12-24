@@ -61,7 +61,7 @@ namespace Hamburbur::Projectiles {
 
     void Register() {
         using namespace Registry;
-        const std::string category = Category::kProjectiles;
+        const std::string category = Category::kWeapons;
         AddToggle(category, "Projectile Gun", "Grip to aim, hold trigger to shoot the projectile from Spawning Settings", [] {
             gun.Tick(ItemMods::SpawnDelay(), Fire, false);
         }, {}, [] { gun.Hide(); }, kGunNames).supported = Prefabs::CanSpawn;

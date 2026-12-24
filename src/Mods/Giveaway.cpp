@@ -344,9 +344,9 @@ namespace Hamburbur::Giveaway {
     }
 
     void Register() {
-        Registry::AddButton(Category::kSpawnItems, kTitle, "Drops big bags full of rare items in front of you, pick how many in Bag Settings", [] { Give(Kind::Giveaway); })
+        Registry::AddButton(Category::kBags, kTitle, "Drops big bags full of rare items in front of you, pick how many in Bag Settings", [] { Give(Kind::Giveaway); })
                 .supported = ItemMods::CanSpawn;
-        Registry::AddButton(Category::kSpawnItems, kMoneyTitle, "Drops green bags that sell for a lot of money, pick how many and how much in Bag Settings", [] { Give(Kind::Money); })
+        Registry::AddButton(Category::kBags, kMoneyTitle, "Drops green bags that sell for a lot of money, pick how many and how much in Bag Settings", [] { Give(Kind::Money); })
                 .supported = ItemMods::CanSpawn;
     }
 }

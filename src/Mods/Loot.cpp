@@ -205,20 +205,20 @@ namespace Hamburbur::Loot {
 
     void Register() {
         using namespace Registry;
-        AddButton(Category::kItems, "Send Nearby Loot", "Sends loose items around you to your Home Trip place, like the selling machine", [] {
+        AddButton(Category::kLoot, "Send Nearby Loot", "Sends loose items around you to your Home Trip place, like the selling machine", [] {
             Vector3 spot;
             if (Home("Send Nearby Loot", spot)) SendOrExplain("Send Nearby Loot", spot, kArrived);
         }).supported = Supported;
-        AddButton(Category::kItems, "Gather Loot", "Brings loose items around you into one pile in front of you", [] {
+        AddButton(Category::kLoot, "Gather Loot", "Brings loose items around you into one pile in front of you", [] {
             SendOrExplain("Gather Loot", player->Head()->GetPosition() + Flat(player->Head()->GetForward()) * 1.0f, 0.0f);
         }).supported = Supported;
-        AddToggle(Category::kItems, "Auto Send Loot", "Keeps sending every loose item you walk past to your Home Trip place, also ones you drop", AutoSend,
+        AddToggle(Category::kLoot, "Auto Send Loot", "Keeps sending every loose item you walk past to your Home Trip place, also ones you drop", AutoSend,
                   [] {
                       Vector3 spot;
                       Home("Auto Send Loot", spot);
                   },
                   [] { resting.clear(); }).supported = Supported;
-        AddToggle(Category::kItems, "Loot Gun", "Grip to aim, trigger sends that item to your Home Trip place", [] { gun.Tick(0.25f, Shoot); }, {},
+        AddToggle(Category::kLoot, "Loot Gun", "Grip to aim, trigger sends that item to your Home Trip place", [] { gun.Tick(0.25f, Shoot); }, {},
                   [] { gun.Hide(); }, kGunNames).supported = Supported;
     }
 }

@@ -25,6 +25,7 @@ namespace Hamburbur::Protection {
             const char* label;
             int parameters;
             bool onlyWhenOn = false;
+            bool isHit = false;
         };
 
         constexpr Call kCalls[] = {
@@ -32,7 +33,7 @@ namespace Hamburbur::Protection {
                 {"RPC_AddForce", "Push", 2},
                 {"RPC_Teleport", "Teleport", 1},
                 {"RPC_DoPlayerDie", "Kill", 2},
-                {"RPC_PlayerHit", "Hit", 5},
+                {"RPC_PlayerHit", "Hit", 5, false, true},
                 {"RPC_PlayerHit", "Hit", 3},
                 {"RPC_PlayerStun", "Stun", 4},
                 {"RPC_PlayerStun", "Stun", 1},
@@ -78,9 +79,14 @@ namespace Hamburbur::Protection {
             Runtime::Notify("RPC Blocker", std::string("Blocked: ") + label);
         }
 
-        bool Block(const Call& call, void* self, void* first) {
+        int Damage(void* argument) { return static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(argument)); }
+
+        bool IsOn(void* argument) { return (reinterpret_cast<std::uintptr_t>(argument) & 0xFF) != 0; }
+
+        bool Block(const Call& call, void* self, void* first, void* third) {
             if (!blocker || !blocker->enabled.load() || !self || !fromNetwork.Get()) return false;
-            if (call.onlyWhenOn && (reinterpret_cast<std::uintptr_t>(first) & 0xFF) == 0) return false;
+            if (call.onlyWhenOn && !IsOn(first)) return false;
+            if (call.isHit && Options::allowPushes.On() && Damage(first) <= 0 && !IsOn(third)) return false;
             if (!static_cast<NetPlayer*>(self)->IsMine()) return false;
             fromNetwork.Set(false);
             Note(call.name, call.label);
@@ -95,6 +101,7 @@ namespace Hamburbur::Protection {
             int parameters = 0;
             Handler original = nullptr;
             int killTrigger = -1;
+            bool hasDamage = false;
         };
 
         std::array<Local, kSlots> locals;
@@ -119,8 +126,9 @@ namespace Hamburbur::Protection {
             const bool stops = StopsKills() && allowed == 0;
             const bool safe = stops && InSafeZone();
             void* const arguments[] = {a, b, c, d, e, f, g};
-            const bool fell = local.killTrigger >= 0 && (reinterpret_cast<std::uintptr_t>(arguments[local.killTrigger]) & 0xFF) != 0;
-            if (stops && (safe || (Options::blockKills.Int() == 2 && !fell))) {
+            const bool fell = local.killTrigger >= 0 && IsOn(arguments[local.killTrigger]);
+            const bool harmless = local.hasDamage && Damage(a) <= 0;
+            if (stops && !harmless && (safe || (Options::blockKills.Int() == 2 && !fell))) {
                 Note(local.name.c_str(), local.name == "PlayerDie" ? "Kill" : "Damage");
                 return;
             }
@@ -160,6 +168,7 @@ namespace Hamburbur::Protection {
                     local.name = name;
                     local.parameters = info->parameters_count;
                     local.killTrigger = -1;
+                    local.hasDamage = local.parameters > 0 && ParameterName(info, 0) == "damage";
                     for (int i = 0; i < std::min(local.parameters, 7); ++i) {
                         if (ParameterName(info, i) == "fromKillTrigger") local.killTrigger = i;
                     }
@@ -194,7 +203,7 @@ namespace Hamburbur::Protection {
         template <std::size_t Index>
         void Replacement(void* self, void* a, void* b, void* c, void* d, void* e, void* f, void* g,
                          double s, double t, double u, double v, double w, double x, double y, double z) {
-            if (Block(kCalls[Index], self, a)) return;
+            if (Block(kCalls[Index], self, a, c)) return;
             originals[Index](self, a, b, c, d, e, f, g, s, t, u, v, w, x, y, z);
         }
 
