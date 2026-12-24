@@ -8,4 +8,5 @@ namespace Hamburbur::HandMenu {
 
     void Tick(const Buttons& buttons);
     void Close();
+    bool IsOpen();
 }

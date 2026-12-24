@@ -9,7 +9,7 @@
 namespace Hamburbur {
     inline const std::vector<std::string> kGunNames = {
             "Blank Gun", "Teleport Gun", "Fly Towards Gun", "Item Gun", "Monster Gun", "Effect Gun", "Prefab Gun", "Prefab Delete Gun",
-            "Random Item Gun", "Projectile Gun", "Builder Mode", "Air Strike", "Loot Gun",
+            "Random Item Gun", "Projectile Gun", "Builder Mode", "Air Strike", "Loot Gun", "Rig Gun",
     };
 
     class Gun {

@@ -1,9 +1,12 @@
 #include "Emotes.hpp"
+#include "BotWalk.hpp"
 #include "Categories.hpp"
 #include "Core.hpp"
 #include "EmoteWheel.hpp"
 #include "Game.hpp"
 #include "Pack.hpp"
+#include "Pose.hpp"
+#include "Rig.hpp"
 #include "Scene.hpp"
 #include "Sound.hpp"
 
@@ -46,22 +49,6 @@ namespace Hamburbur::Emotes {
             Quaternion body;
         };
 
-        struct Offsets {
-            int bodyPosition = -1;
-            int bodyRotation = -1;
-            int headPosition = -1;
-            int headRotation = -1;
-            int handPositions[2] = {-1, -1};
-            int handRotations[2] = {-1, -1};
-            int controllerPositions[2] = {-1, -1};
-            int controllerRotations[2] = {-1, -1};
-
-            bool Ready() const {
-                return headPosition >= 0 && headRotation >= 0 && handPositions[0] >= 0 && handPositions[1] >= 0 &&
-                       handRotations[0] >= 0 && handRotations[1] >= 0;
-            }
-        };
-
         Mod* wheelMod = nullptr;
         void (*oldInput)(NetPlayer*, std::uint8_t*, void*) = nullptr;
         void (*oldStream)(NetPlayer*, std::uint8_t*, void*) = nullptr;
@@ -95,8 +82,7 @@ namespace Hamburbur::Emotes {
         };
 
         std::map<void*, Root> roots;
-        bool ignoring = false;
-        Offsets offsets;
+        bool ignoring[2] = {false, false};
 
         int motion = -1;
         std::string sound;
@@ -188,10 +174,24 @@ namespace Hamburbur::Emotes {
         Vector3 FromXr(const XrVector3f& v) { return {v.x, v.y, -v.z}; }
         Quaternion FromXr(const XrQuaternionf& q) { return {-q.x, -q.y, q.z, q.w}; }
 
+        void Point(XrPosef& target, const Vector3& position, const Quaternion& rotation) {
+            target.position = {position.x, position.y, -position.z};
+            target.orientation = {-rotation.x, -rotation.y, rotation.z, rotation.w};
+        }
+
+        bool SolveWalk(int side, const XrPosef& head, XrPosef& target, float& weightOut) {
+            BotWalk::Reach reach;
+            if (!BotWalk::Arm(side, reach)) return false;
+            const Quaternion turn = Scene::Euler(0.0f, Heading(FromXr(head.orientation)), 0.0f);
+            Point(target, FromXr(head.position) + Scene::Turn(turn, reach.position), turn * reach.rotation);
+            weightOut = reach.weight;
+            return true;
+        }
+
         bool SolveHand(int side, const XrPosef& head, XrPosef& target, float& weightOut) {
             std::scoped_lock guard(danceLock);
             const double now = Runtime::Now();
-            if (!dance.motion || dance.weight <= 0.0f || now - dance.updated > 0.5) return false;
+            if (!dance.motion || dance.weight <= 0.0f || now - dance.updated > 0.5) return SolveWalk(side, head, target, weightOut);
             const float live = Heading(FromXr(head.orientation));
             if (!dance.anchored) dance.facing = live;
             dance.anchored = true;
@@ -200,21 +200,21 @@ namespace Hamburbur::Emotes {
             const Quaternion turn = Scene::Euler(0.0f, dance.facing, 0.0f);
             const Vector3 reach = dance.holdFacing ? frame.head + frame.hands[side] : frame.hands[side];
             const Vector3 position = FromXr(head.position) + Scene::Turn(turn, reach) * kBodyScale;
-            const Quaternion rotation = turn * frame.handRotations[side] * Scene::Euler(dance.tilt, 0.0f, 0.0f);
-            target.position = {position.x, position.y, -position.z};
-            target.orientation = {-rotation.x, -rotation.y, rotation.z, rotation.w};
+            Point(target, position, turn * frame.handRotations[side] * Scene::Euler(dance.tilt, 0.0f, 0.0f));
             weightOut = dance.weight;
             return true;
         }
 
-        void IgnoreHands(bool ignore) {
-            if (!ignore && !ignoring) return;
+        void IgnoreHands(bool dancing) {
             static const BNM::Class type = Find("GorillaLocomotion");
-            static BNM::Method<void> left = type.GetMethod("set_ignoreLeftHandMovement", 1);
-            static BNM::Method<void> right = type.GetMethod("set_ignoreRightHandMovement", 1);
-            if (left.IsValid()) left[player](ignore);
-            if (right.IsValid()) right[player](ignore);
-            ignoring = ignore;
+            static BNM::Method<void> setters[] = {type.GetMethod("set_ignoreLeftHandMovement", 1), type.GetMethod("set_ignoreRightHandMovement", 1)};
+            for (int side = 0; side < 2; ++side) {
+                BotWalk::Reach reach;
+                const bool ignore = dancing || BotWalk::Arm(side, reach);
+                if (!ignore && !ignoring[side]) continue;
+                if (setters[side].IsValid()) setters[side][player](ignore);
+                ignoring[side] = ignore;
+            }
         }
 
         void Hover() {
@@ -254,7 +254,7 @@ namespace Hamburbur::Emotes {
             file << "hand spaces " << XrHands::spaces.load() << "\nhands moved " << XrHands::moved.load()
                  << "\ninput calls " << inputHits << "\nstream calls " << streamHits
                  << "\nview calls " << viewCalls[0] << " " << viewCalls[1] << " " << viewCalls[2]
-                 << "\nbody offsets " << offsets.bodyPosition << " " << offsets.bodyRotation << "\nbody was";
+                 << "\nbody offsets " << PoseLayout().bodyPosition << " " << PoseLayout().bodyRotation << "\nbody was";
             for (const float value : realBody) file << " " << value;
             file << "\nbody sent";
             for (const float value : sentBody) file << " " << value;
@@ -323,10 +323,8 @@ namespace Hamburbur::Emotes {
             SaveReport();
         }
 
-        template <typename T>
-        T& At(std::uint8_t* data, int offset) { return *reinterpret_cast<T*>(data + offset); }
-
         void Anchor(std::uint8_t* data) {
+            const PoseOffsets& offsets = PoseLayout();
             gripsSet = true;
             for (int side = 0; side < 2; ++side) {
                 grips[side] = offsets.controllerRotations[side] < 0 ? Quaternion(0.0f, 0.0f, 0.0f, 1.0f)
@@ -355,8 +353,9 @@ namespace Hamburbur::Emotes {
             std::copy(std::begin(all), std::end(all), values);
         }
 
-        bool Rewrite(NetPlayer* self, std::uint8_t* data) {
-            if (motion < 0 || weight <= 0.0f || !data || !player || !player->Alive() || !self->IsMine()) return false;
+        bool Rewrite(std::uint8_t* data) {
+            if (motion < 0 || weight <= 0.0f) return false;
+            const PoseOffsets& offsets = PoseLayout();
             if (gripsSet && Options::emoteHead.On() && At<Vector3>(data, offsets.headPosition) == sentHead) return true;
             if (!gripsSet) Anchor(data);
             Face(At<Quaternion>(data, offsets.headRotation));
@@ -397,13 +396,21 @@ namespace Hamburbur::Emotes {
             return true;
         }
 
+        void Shape(NetPlayer* self, std::uint8_t* data, int& hits) {
+            if (motion < 0 && !BotWalk::Active() && !Rig::Active()) return;
+            if (!data || !player || !player->Alive() || !self->IsMine() || Rig::Sent(data)) return;
+            if (Rewrite(data)) ++hits;
+            BotWalk::Stiffen(data);
+            Rig::Change(data);
+        }
+
         void NewInput(NetPlayer* self, std::uint8_t* data, void* method) {
-            if (Rewrite(self, data)) ++inputHits;
+            Shape(self, data, inputHits);
             oldInput(self, data, method);
         }
 
         void NewStream(NetPlayer* self, std::uint8_t* data, void* method) {
-            if (Rewrite(self, data)) ++streamHits;
+            Shape(self, data, streamHits);
             oldStream(self, data, method);
         }
 
@@ -611,30 +618,11 @@ namespace Hamburbur::Emotes {
                 Runtime::Notify("Emote Wheel", "That button opens the menu, pick another in Settings > Emotes");
             }
         }
-
-        void ReadOffsets() {
-            const BNM::Class type = Find("NetPlayerInput");
-            if (!type.IsValid()) return;
-            const auto find = [&](const char* name) {
-                const BNM::FieldBase field = type.GetField(name);
-                return field.IsValid() ? static_cast<int>(field.GetOffset()) : -1;
-            };
-            offsets.bodyPosition = find("bodyPosition");
-            offsets.bodyRotation = find("bodyRotation");
-            offsets.headPosition = find("headPosition");
-            offsets.headRotation = find("headRotation");
-            const char* handPositions[] = {"leftHandPosition", "rightHandPosition"};
-            const char* handRotations[] = {"leftHandRotation", "rightHandRotation"};
-            const char* controllerPositions[] = {"leftControllerPosition", "rightControllerPosition"};
-            const char* controllerRotations[] = {"leftControllerRotation", "rightControllerRotation"};
-            for (int side = 0; side < 2; ++side) {
-                offsets.handPositions[side] = find(handPositions[side]);
-                offsets.handRotations[side] = find(handRotations[side]);
-                offsets.controllerPositions[side] = find(controllerPositions[side]);
-                offsets.controllerRotations[side] = find(controllerRotations[side]);
-            }
-        }
     }
+
+    bool Dancing() { return motion >= 0 && weight > 0.0f; }
+
+    bool Choosing() { return open; }
 
     void Tick(bool menuPressed, bool newFrame) {
         try {
@@ -652,14 +640,13 @@ namespace Hamburbur::Emotes {
     }
 
     void InstallHooks() {
-        ReadOffsets();
         XrHands::solver = SolveHand;
         if (Find("PlayerView").IsValid()) {
             ViewHook<0>::Install("Update");
             ViewHook<1>::Install("LateUpdate");
             ViewHook<2>::Install("UpdateTransforms");
         }
-        if (!offsets.Ready()) return;
+        if (!PoseLayout().Ready()) return;
         const auto direct = NetPlayer::Type().GetMethod("UpdateFromInput", 1);
         const auto stream = NetPlayer::Type().GetMethod("SendPoseStream", 1);
         if (direct.IsValid()) BNM::BasicHook(direct, NewInput, oldInput);

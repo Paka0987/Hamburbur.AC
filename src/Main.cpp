@@ -18,6 +18,7 @@
 #include "Builder.hpp"
 #include "BurgerBot.hpp"
 #include "Domain.hpp"
+#include "Dumper.hpp"
 #include "Emotes.hpp"
 #include "HollowPurple.hpp"
 #include "ItemMods.hpp"
@@ -164,6 +165,7 @@ namespace {
             TickHandMenu();
             Mods::UpdatePlayers();
             NameList::Tick();
+            Dumper::Tick();
         }
         ReportCost(start, inputEnd, menuStart, newFrame);
     }

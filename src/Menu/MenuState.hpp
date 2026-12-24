@@ -16,6 +16,7 @@ namespace MenuState {
     inline std::atomic<bool> panelAllowed{true};
     inline std::atomic<bool> hudWanted{false};
     inline std::atomic<bool> hudMode{false};
+    inline std::atomic<bool> panelOpen{false};
 
     Size Animate(bool open);
 }

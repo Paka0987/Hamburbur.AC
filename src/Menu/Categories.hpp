@@ -14,6 +14,7 @@ namespace Hamburbur::Category {
     inline constexpr const char* kPlayers = "Players";
 
     inline constexpr const char* kSelf = "Yourself";
+    inline constexpr const char* kRig = "Rig";
     inline constexpr const char* kVisual = "Visual";
 
     inline constexpr const char* kItems = "Items";
@@ -58,6 +59,7 @@ namespace Hamburbur::Category {
             {kPlaces, kTeleport},
             {kPlayers, kTeleport},
             {kSelf, kTop},
+            {kRig, kTop},
             {kVisual, kTop},
             {kItems, kTop},
             {kItemList, kItems},

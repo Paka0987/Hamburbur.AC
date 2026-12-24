@@ -25,6 +25,7 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 | Movement | Flying, Speed, Climbing, Stick Walk, Jump Button, Glider, Soft Landing, Noclip, Gravity Modifier |
 | Teleport | Waypoints, Places, Players, Go Back, Unstuck, Home Trip, Rewind, Void Rescue, Teleport Gun, Fly Towards Gun, Ender Pearl |
 | Yourself | Quick Wheel, size, arm length, money, RPC Blocker |
+| Rig | Ghost Monkey, Invisible, Rig Gun, Grab Rig, Fake Lag, Spin Bot, Head Trick |
 | Visual | Tracers and boxes, Player Names, Monster Names, Loot Names, Wrist Info, Radar, Night Vision, Head Lamp, Breadcrumb Trail, Performance Mode |
 | Items | Recall Item, Item Kit, Send Nearby Loot, Auto Send Loot, Gather Loot, Loot Gun, Item List, Spawn Items, Edit Items, Builder, Item Domain, Item Black Hole, Item Finder |
 | Monsters | Monster List and monster spawning, Monster Alarm, Monster Shield, Freeze Monsters |
@@ -33,6 +34,7 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 | Fun | Hollow Purple, effects, sounds |
 | Emotes | Emote Wheel |
 | Sound Board | Plays your own sound files |
+| Experimental | Bot Movement, Il2Cpp Dump, Increase Sell Value, Sell From Anywhere, item bags. Not tried in the game yet |
 | Burger Bot | A talking bot that listens to voice chat and spawns items or teleports you when asked |
 | Menu Users | Shows who else in your code uses this menu |
 
@@ -55,6 +57,18 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 - **Glider**: stretch both arms out while falling. Look down to dive.
 - **Breadcrumb Trail** draws your path so you can find the way out of a cave.
 
+## Your body
+
+The **Rig** tab changes the body other players see. You keep walking around normally, and thin lines show you where your body is.
+
+- **Ghost Monkey** leaves your body frozen where you are while you walk out of it. Tap **A** to get it back and tap again to freeze it at the new place.
+- **Invisible** sends your body far away so nobody can see you. Tap **A** to show or hide yourself. Others probably can't hear you while you are gone, because voices come from the body.
+- **Rig Gun** puts your body where you aim. It still copies your head and arms.
+- **Grab Rig**: hold the right grip to carry your body in your hand, let go to leave it there.
+- **Fake Lag** makes your body move only every now and then.
+- **Spin Bot** spins your body. **Head Trick** spins, flips or shakes only your head.
+- **Rig Settings** has the button for Ghost Monkey and Invisible, the lag time, the spin speed and the head trick. Pick another button there if you jump with A.
+
 ## Looting
 
 - **Loot Names** shows what the loose items around you are, through walls.
@@ -70,13 +84,15 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 
 - Batches, guns and launchers can make up to 250 items. Set it in Settings > Mod Settings. Big amounts come out over a few seconds instead of all at once. The oldest items are deleted past 250, or past **Most Objects At Once** for guns and Item Rain.
 - **Giveaway Bags** (Items > Spawn Items) drops big bags in front of you, each filled with up to 30 rare items. **Bag Settings** picks how many bags, how many items in each, and whether they hold rare items, random items or the item you picked.
-- **Money Bags** are green bags full of gold bars, gold coins, rubies, gold ore, trophies and one money gun. They use the same **Bag Settings**.
+- **Money Bags** are green bags full of gold bars, gold coins, rubies, gold ore, trophies and one money gun. Sell the bag itself: it is worth 1,000,000 on its own. **Money Bag Worth** in **Bag Settings** goes from 10,000 to 5,000,000. If the machine does not take bags, a gold bar with that worth drops next to it.
 - Monsters stay at 10 at a time, because more of them can crash the game.
 
 ## Experimental
 
 The **Experimental** tab has things that should work but have not been tried in the game yet.
 
+- **Bot Movement** makes you walk and jump like a robot. The left stick walks in 8 directions at one speed and stops dead, **A** crouches and jumps, and low boxes are hopped over. Your arms walk on the floor by themselves. Hold a grip to use that hand yourself. Both hands are free while the menu is open. **Walk Speed** and **Jump Strength** are in Movement Settings.
+- **Il2Cpp Dump** saves every class, field, offset, method and address of the running game to `dump.cs` in the menu's folder. The game keeps running and a message tells you when it is done. If a class closes the game, press it again and that class is skipped.
 - **Increase Sell Value** multiplies the money you get when items are sold, 10 times unless you change **Sell Value** in **Experimental Settings**. The price shown on the machine stays the same. It writes the game names it found to `sell-names.txt` in the menu's folder.
 - **Sell From Anywhere** sends the loose items around you to the selling machine and presses its button. Items closer to another player are left alone.
 - **Bag Of Held Item** drops a bag full of copies of what you hold, with the same color and size.
@@ -168,6 +184,7 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/HamburburAC/`.
 | `builds/` | Saved builds from Builder Mode |
 | `waypoints.json` | Your waypoints and home |
 | `kit.json` | Your item kit |
+| `dump.cs` | Full Il2Cpp dump of the game, written by Experimental > Il2Cpp Dump |
 | `names.txt` | Class, method and field names of the game, written by Settings > Config > Save Game Names |
 
 ## Source layout

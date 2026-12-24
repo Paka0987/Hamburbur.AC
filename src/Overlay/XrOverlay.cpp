@@ -882,6 +882,7 @@ void XrOverlay::OnFrame(XrTime display_time,
                      left_pose_valid_?1:0, right_pose_valid_?1:0);
 
     XrMenuBridge::SetOverlayVisible(menu_visible_);
+    MenuState::panelOpen = menu_visible_;
     if (!menu_visible_) MenuState::cursorOnPanel = false;
     const MenuState::Size anim = MenuState::Animate(menu_visible_);
     const bool hud = !anim.visible && MenuState::hudWanted.load();

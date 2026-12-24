@@ -140,6 +140,7 @@ add_library(HamburburAC SHARED
         src/Game/Game.cpp
         src/Game/Gun.cpp
         src/Game/NameList.cpp
+        src/Game/Pose.cpp
         src/Game/SpawnGuard.cpp
         src/Game/XRInput.cpp
         src/Menu/HandMenu.cpp
@@ -152,9 +153,11 @@ add_library(HamburburAC SHARED
         src/Mods/BlackHole.cpp
         src/Mods/BotBrain.cpp
         src/Mods/BotTalk.cpp
+        src/Mods/BotWalk.cpp
         src/Mods/Builder.cpp
         src/Mods/BurgerBot.cpp
         src/Mods/Domain.cpp
+        src/Mods/Dumper.cpp
         src/Mods/EmoteWheel.cpp
         src/Mods/Emotes.cpp
         src/Mods/Experimental.cpp
@@ -171,6 +174,7 @@ add_library(HamburburAC SHARED
         src/Mods/Projectiles.cpp
         src/Mods/Protection.cpp
         src/Mods/QuickWheel.cpp
+        src/Mods/Rig.cpp
         src/Mods/RobotVoice.cpp
         src/Mods/Sound.cpp
         src/Mods/Speech.cpp

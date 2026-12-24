@@ -26,15 +26,8 @@ namespace Hamburbur::Movement {
         bool walking = false;
 
         bool StepAhead(Vector3 way) {
-            const Vector3 body = BodyPosition();
-            RaycastHit floor;
-            if (!FindWall(body, kDown, floor, 1.2f)) return false;
             const float reach = kStepReach * way.magnitude();
-            if (reach < 0.05f) return false;
-            const Vector3 direction = Vector3::Normalize(way);
-            RaycastHit wall;
-            const bool low = FindWall(Vector3(body.x, floor.point.y + 0.1f, body.z), direction, wall, reach) && wall.normal.y < 0.5f;
-            return low && !FindWall(Vector3(body.x, floor.point.y + kStepHeight, body.z), direction, wall, reach + 0.1f);
+            return reach >= 0.05f && LedgeAhead(Vector3::Normalize(way), 0.1f, kStepHeight, reach);
         }
 
         void StickWalk() {
@@ -136,6 +129,15 @@ namespace Hamburbur::Movement {
             velocity.y = -kLandingSpeed;
             SetVelocity(velocity);
         }
+    }
+
+    bool LedgeAhead(Vector3 way, float low, float high, float reach) {
+        const Vector3 body = BodyPosition();
+        RaycastHit floor;
+        if (!FindWall(body, kDown, floor, 1.2f)) return false;
+        RaycastHit wall;
+        const bool blocked = FindWall(Vector3(body.x, floor.point.y + low, body.z), way, wall, reach) && wall.normal.y < 0.5f;
+        return blocked && !FindWall(Vector3(body.x, floor.point.y + high, body.z), way, wall, reach + 0.1f);
     }
 
     void Register() {

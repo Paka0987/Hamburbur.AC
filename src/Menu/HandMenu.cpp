@@ -750,6 +750,8 @@ namespace Hamburbur::HandMenu {
         }
     }
 
+    bool IsOpen() { return wanted || phase != Phase::Closed; }
+
     void Close() {
         if (anchor) Discard();
         wanted = false;

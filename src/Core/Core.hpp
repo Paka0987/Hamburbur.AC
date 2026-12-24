@@ -236,8 +236,14 @@ namespace Hamburbur {
         extern Setting& giveawayBags;
         extern Setting& giveawayItems;
         extern Setting& giveawayKind;
+        extern Setting& moneyWorth;
 
         extern Setting& sellValue;
+
+        extern Setting& ghostButton;
+        extern Setting& fakeLag;
+        extern Setting& spinSpeed;
+        extern Setting& headTrick;
         extern Setting& blockKills;
         extern Setting& domainItem;
         extern Setting& domainColour;

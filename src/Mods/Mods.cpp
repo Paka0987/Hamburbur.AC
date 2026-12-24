@@ -4,9 +4,11 @@
 #include "Data.hpp"
 #include "AirStrike.hpp"
 #include "BlackHole.hpp"
+#include "BotWalk.hpp"
 #include "Builder.hpp"
 #include "BurgerBot.hpp"
 #include "Domain.hpp"
+#include "Dumper.hpp"
 #include "Emotes.hpp"
 #include "Experimental.hpp"
 #include "Giveaway.hpp"
@@ -24,6 +26,7 @@
 #include "Projectiles.hpp"
 #include "Protection.hpp"
 #include "QuickWheel.hpp"
+#include "Rig.hpp"
 #include "Survival.hpp"
 #include "Tags.hpp"
 #include "Travel.hpp"
@@ -603,6 +606,7 @@ namespace Hamburbur::Mods {
         Vision::Register();
         Tags::Register();
         QuickWheel::Register();
+        Rig::Register();
         Loot::Register();
         Kits::Register();
         Prefabs::Register();
@@ -618,6 +622,8 @@ namespace Hamburbur::Mods {
         Emotes::Register();
         BurgerBot::Register();
         Experimental::Register();
+        BotWalk::Register();
+        Dumper::Register();
         MenuUsers::Register();
 
         AddToggle(Category::kVisual, "Player Tracers", "Lines from your hand to every player", [] { Tracers(playerTracers, false); }, {}, [] { playerTracers.Clear(); });

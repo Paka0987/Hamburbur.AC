@@ -239,8 +239,14 @@ namespace Hamburbur {
         Setting& giveawayBags = Integer("Bag", "giveaway_bags", "Bags At Once", 1, 1, 250);
         Setting& giveawayItems = Integer("Bag", "giveaway_items", "Items In Each Bag", 30, 1, 30);
         Setting& giveawayKind = Choice("Bag", "giveaway_kind", "Giveaway Bags Hold", 0, {"Rare Items", "Random Items", "Picked Item"});
+        Setting& moneyWorth = Choice("Bag", "money_worth", "Money Bag Worth", 4, {"10,000", "50,000", "100,000", "500,000", "1,000,000", "5,000,000"});
 
         Setting& sellValue = Integer("Experimental", "sell_value", "Sell Value (Times)", 10, 2, 100);
+
+        Setting& ghostButton = Choice("Rig", "ghost_button", "Ghost Button", 1, {"None", "Right A", "Right B", "Left X"});
+        Setting& fakeLag = Decimal("Rig", "fake_lag", "Fake Lag (Seconds)", 0.6f, 0.1f, 3.0f, 0.1f);
+        Setting& spinSpeed = Integer("Rig", "spin_speed", "Spin Speed", 720, 90, 1800, 90);
+        Setting& headTrick = Choice("Rig", "head_trick", "Head Trick", 0, {"Spin", "Backwards", "Upside Down", "Shake"});
 
         Setting& blockKills = Choice("Protection", "block_kills", "Block Kills", 2, {"From Players", "And In Safe Zones", "Everywhere"});
 

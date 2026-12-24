@@ -35,6 +35,9 @@ namespace Hamburbur::Giveaway {
         constexpr const char* kProblem = "Bags";
         constexpr const char* kBackpack = "item_backpack_large_base";
         constexpr const char* kFilling = "Filling a Giveaway Bag";
+        constexpr const char* kPricing = "Raising a Money Bag";
+        constexpr const char* kGoldBar = "item_goldbar";
+        constexpr int kWorth[] = {10000, 50000, 100000, 500000, 1000000, 5000000};
         constexpr float kBagsPerSecond = 5.0f;
         constexpr int kFramesBefore = 3;
         constexpr double kPatience = 5.0;
@@ -77,6 +80,9 @@ namespace Hamburbur::Giveaway {
             Ref<::Component> bag;
             std::vector<ItemMods::Style> contents;
             int hue = -1;
+            int worth = 0;
+            bool filled = false;
+            bool spare = false;
             int frame = 0;
             double expires = 0.0;
         };
@@ -179,14 +185,19 @@ namespace Hamburbur::Giveaway {
             return item;
         }
 
+        ::Component* ItemOf(::Component* object) {
+            ::Component* item = object->GetComponent(ItemType().GetMonoType());
+            if (!item || !item->Alive()) item = object->GetComponentInChildren(ItemType().GetMonoType(), true);
+            return item && item->Alive() ? item : nullptr;
+        }
+
         bool Fill(::Component* bag, const std::vector<ItemMods::Style>& contents, int hue) {
             static BNM::Method<void> hold = HolderType().GetMethod(".ctor", 1);
             static BNM::Method<Il2CppObject*> held = HolderType().GetMethod("get_state", 0);
             static BNM::Method<void> read = StateType().GetMethod("FromAPI", 5);
             static BNM::Method<void> apply = ItemType().GetMethod("Deserialize", 5);
-            ::Component* item = bag->GetComponent(ItemType().GetMonoType());
-            if (!item || !item->Alive()) item = bag->GetComponentInChildren(ItemType().GetMonoType(), true);
-            if (!item || !item->Alive() || !hold.IsValid() || !held.IsValid() || !read.IsValid() || !apply.IsValid()) return false;
+            ::Component* item = ItemOf(bag);
+            if (!item || !hold.IsValid() || !held.IsValid() || !read.IsValid() || !apply.IsValid()) return false;
             bool filled = false;
             const std::function<void()> work = [&] {
                 std::array<SavedItem, kMostInside> inside;
@@ -214,6 +225,47 @@ namespace Hamburbur::Giveaway {
             if (now < next) return;
             next = now + 5.0;
             Runtime::Notify(kProblem, text);
+        }
+
+        Waiting& Queue(::Component* object, int worth, bool filled) {
+            Waiting& entry = waiting.emplace_back();
+            entry.bag.Set(object);
+            entry.worth = worth;
+            entry.filled = filled;
+            entry.frame = ::Time::GetFrameCount();
+            entry.expires = Runtime::Now() + kPatience;
+            return entry;
+        }
+
+        bool Price(::Component* object, int worth) {
+            static BNM::Method<void> raise = ItemType().GetMethod("SetAdditionalSellValue", 1);
+            static BNM::Method<int> extra = ItemType().GetMethod("get_additionalSellValue", 0);
+            static BNM::Method<int> value = ItemType().GetMethod("get_sellValue", 0);
+            static BNM::Method<bool> sellable = ItemType().GetMethod("get_isSellable", 0);
+            ::Component* item = ItemOf(object);
+            if (!item || !raise.IsValid() || !extra.IsValid()) return false;
+            bool worked = false;
+            const std::function<void()> work = [&] {
+                raise[item](worth);
+                const int added = extra[item]();
+                const int total = value.IsValid() ? value[item]() : 0;
+                const bool sells = !sellable.IsValid() || sellable[item]();
+                __android_log_print(ANDROID_LOG_INFO, "Hamburbur", "money bag: asked %d, added %d, total %d, sellable %d", worth, added, total, sells);
+                worked = added >= worth && sells;
+            };
+            const BNM::Exception problem = BNM::TryInvoke(work);
+            if (problem.IsValid()) __android_log_print(ANDROID_LOG_WARN, "Hamburbur", "money bag: %s: %s", problem.ClassName().c_str(), problem.Message().c_str());
+            return worked && !problem.IsValid();
+        }
+
+        void Raise(::Component* object, int worth, bool spare) {
+            if (!SpawnGuard::Begin(kPricing) || Price(object, worth)) return;
+            if (spare) return Warn("This game version does not let me raise prices, so only the items inside count");
+            ::Component* bar = ItemMods::Spawn(kGoldBar, object->GetTransform()->GetPosition() + Vector3(0.0f, 0.5f, 0.0f), Quaternion());
+            if (!bar) return;
+            ItemMods::Hold(bar, true);
+            Queue(bar, worth, true).spare = true;
+            Warn("The machine won't buy that bag, so sell the gold bar next to it");
         }
 
         bool Scatter(Vector3 position, const std::vector<ItemMods::Style>& contents) {
@@ -249,10 +301,14 @@ namespace Hamburbur::Giveaway {
         return player->Head()->GetPosition() + way * 1.3f;
     }
 
-    ::Component* Spawn(Vector3 position, bool gift, Kind kind) { return SpawnFilled(position, Contents(gift, kind), kind == Kind::Money ? kMoneyHue : -1); }
+    ::Component* Spawn(Vector3 position, bool gift, Kind kind) {
+        const bool money = kind == Kind::Money;
+        return SpawnFilled(position, Contents(gift, kind), money ? kMoneyHue : -1, money ? kWorth[Options::moneyWorth.Int()] : 0);
+    }
 
-    ::Component* SpawnFilled(Vector3 position, std::vector<ItemMods::Style> contents, int hue) {
-        if (!CanFill() || SpawnGuard::Blocked(kFilling)) {
+    ::Component* SpawnFilled(Vector3 position, std::vector<ItemMods::Style> contents, int hue, int worth) {
+        const bool fill = CanFill() && !SpawnGuard::Blocked(kFilling);
+        if (!fill) {
             Warn("Bags can't be filled in this game version, dropping loose items");
             if (!Scatter(position, contents)) return nullptr;
         }
@@ -262,13 +318,10 @@ namespace Hamburbur::Giveaway {
             return nullptr;
         }
         ItemMods::Hold(bag, true);
-        if (!CanFill() || SpawnGuard::Blocked(kFilling)) return bag;
-        Waiting& entry = waiting.emplace_back();
-        entry.bag.Set(bag);
+        if (!fill && worth <= 0) return bag;
+        Waiting& entry = Queue(bag, worth, !fill);
         entry.contents = std::move(contents);
         entry.hue = hue;
-        entry.frame = ::Time::GetFrameCount();
-        entry.expires = Runtime::Now() + kPatience;
         return bag;
     }
 
@@ -276,7 +329,16 @@ namespace Hamburbur::Giveaway {
         if (waiting.empty() || ::Time::GetFrameCount() - waiting.front().frame < kFramesBefore) return;
         Waiting& entry = waiting.front();
         ::Component* bag = entry.bag.Get();
-        if (bag && Runtime::Now() < entry.expires && SpawnGuard::Begin(kFilling) && !Fill(bag, entry.contents, entry.hue)) Warn("The game did not let me fill the bag");
+        if (bag && Runtime::Now() < entry.expires) {
+            if (!entry.filled) {
+                if (SpawnGuard::Begin(kFilling) && !Fill(bag, entry.contents, entry.hue)) Warn("The game did not let me fill the bag");
+                entry.filled = true;
+                entry.frame = ::Time::GetFrameCount();
+                if (entry.worth > 0) return;
+            } else {
+                Raise(bag, entry.worth, entry.spare);
+            }
+        }
         entry.bag.Set(nullptr);
         waiting.pop_front();
     }
@@ -284,7 +346,7 @@ namespace Hamburbur::Giveaway {
     void Register() {
         Registry::AddButton(Category::kSpawnItems, kTitle, "Drops big bags full of rare items in front of you, pick how many in Bag Settings", [] { Give(Kind::Giveaway); })
                 .supported = ItemMods::CanSpawn;
-        Registry::AddButton(Category::kSpawnItems, kMoneyTitle, "Drops green bags full of gold, rubies and a money gun, pick how many in Bag Settings", [] { Give(Kind::Money); })
+        Registry::AddButton(Category::kSpawnItems, kMoneyTitle, "Drops green bags that sell for a lot of money, pick how many and how much in Bag Settings", [] { Give(Kind::Money); })
                 .supported = ItemMods::CanSpawn;
     }
 }
