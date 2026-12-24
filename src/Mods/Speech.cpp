@@ -1,5 +1,6 @@
 #include "Speech.hpp"
 #include "Core.hpp"
+#include "Ear.hpp"
 
 #include <json.hpp>
 
@@ -29,12 +30,11 @@ namespace Hamburbur::Speech {
         using Clock = std::chrono::steady_clock;
         using FloatArray = BNM::Structures::Mono::Array<float>;
 
-        constexpr int kRate = 16000;
-        constexpr std::size_t kMostWaiting = kRate * 4;
-        constexpr std::size_t kLeadIn = kRate * 3 / 10;
-        constexpr std::size_t kBlock = kRate / 50;
-        constexpr float kLoud = 330.0f;
-        constexpr double kHang = 0.7;
+        constexpr int kRate = Resampler::kRate;
+        constexpr std::size_t kMostWaiting = kRate * 8;
+        constexpr double kSilence = 0.3;
+        constexpr double kOneVoice = 0.5;
+        constexpr float kAnySound = 0.0005f;
         constexpr int kVersions = 4;
         constexpr double kForget = 60.0;
         constexpr int kMostSpeakers = 3;
@@ -56,13 +56,11 @@ namespace Hamburbur::Speech {
         };
 
         struct Stream {
-            std::vector<std::int16_t> waiting;
+            std::vector<float> waiting;
+            Resampler resampler;
             std::shared_ptr<Game::Pin> source;
             void* filter = nullptr;
             bool mine = false;
-            double sum = 0.0;
-            int summed = 0;
-            double phase = 0.0;
             double lastAudio = 0.0;
         };
 
@@ -70,9 +68,8 @@ namespace Hamburbur::Speech {
             void* recognizer = nullptr;
             int version = -1;
             bool talking = false;
-            double lastLoud = 0.0;
+            Ear ear;
             BotBrain::Memory memory;
-            std::vector<std::int16_t> before;
         };
 
         void (*oldSink)(void*, FloatArray*, int, int, int, void*) = nullptr;
@@ -96,6 +93,8 @@ namespace Hamburbur::Speech {
         int playersVersion = 0;
         std::string status = "Off";
         int ownStream = 0;
+        const void* ownSource = nullptr;
+        double ownSince = -10.0;
 
         void Say(const std::string& text) {
             {
@@ -104,6 +103,19 @@ namespace Hamburbur::Speech {
                 status = text;
             }
             __android_log_print(ANDROID_LOG_INFO, kTag, "burger bot: %s", text.c_str());
+        }
+
+        template <typename T>
+        bool Mine(const void* source, const T* data, int count) {
+            if (!data || count <= 0) return false;
+            constexpr float least = kAnySound * (std::is_same_v<T, float> ? 1.0f : 32768.0f);
+            const bool sound = std::any_of(data, data + count, [](T sample) { return std::abs(static_cast<float>(sample)) > least; });
+            const double now = Runtime::Now();
+            std::scoped_lock guard(lock);
+            if (source != ownSource && (!sound || now - ownSince < kOneVoice)) return false;
+            ownSource = source;
+            if (sound) ownSince = now;
+            return true;
         }
 
         template <typename T>
@@ -121,26 +133,7 @@ namespace Hamburbur::Speech {
                 stream.source->Set(currentFilter);
             }
             stream.lastAudio = now;
-            const double step = static_cast<double>(kRate) / rate;
-            for (int frame = 0; frame < count / channels; ++frame) {
-                float value = 0.0f;
-                for (int channel = 0; channel < channels; ++channel) value += static_cast<float>(*data++);
-                if constexpr (std::is_same_v<T, float>) value *= 32767.0f;
-                stream.sum += value / static_cast<float>(channels);
-                ++stream.summed;
-                stream.phase += step;
-                while (stream.phase >= 1.0) {
-                    stream.phase -= 1.0;
-                    if (stream.waiting.size() < kMostWaiting) {
-                        const double mean = stream.summed > 0 ? stream.sum / stream.summed : 0.0;
-                        stream.waiting.push_back(static_cast<std::int16_t>(std::clamp(mean, -32768.0, 32767.0)));
-                    }
-                    if (stream.phase < 1.0) {
-                        stream.sum = 0.0;
-                        stream.summed = 0;
-                    }
-                }
-            }
+            if (stream.waiting.size() < kMostWaiting) stream.resampler.Add(data, count / channels, channels, rate, stream.waiting);
         }
 
         void NewSink(void* sink, FloatArray* data, int length, int channels, int rate, void* method) {
@@ -269,7 +262,7 @@ namespace Hamburbur::Speech {
                 std::this_thread::sleep_for(std::chrono::milliseconds(60));
                 struct Turn {
                     void* key;
-                    std::vector<std::int16_t> samples;
+                    std::vector<float> samples;
                     std::shared_ptr<Game::Pin> source;
                     bool mine;
                 };
@@ -296,7 +289,9 @@ namespace Hamburbur::Speech {
                             entry = streams.erase(entry);
                             continue;
                         }
-                        turns.push_back({entry->first, std::exchange(entry->second.waiting, {}), entry->second.source, entry->second.mine});
+                        std::vector<float> samples = std::exchange(entry->second.waiting, {});
+                        if (samples.empty() && now - entry->second.lastAudio > kSilence) samples.assign(kRate / 10, 0.0f);
+                        turns.push_back({entry->first, std::move(samples), entry->second.source, entry->second.mine});
                         ++entry;
                     }
                 }
@@ -319,40 +314,28 @@ namespace Hamburbur::Speech {
                 int talking = static_cast<int>(std::count_if(listeners.begin(), listeners.end(), [](const auto& entry) { return entry.second.talking; }));
                 for (Turn& turn : turns) {
                     Listener& listener = listeners[turn.key];
-                    const double now = Runtime::Now();
-                    bool loud = false;
-                    for (std::size_t start = 0; start + kBlock <= turn.samples.size() && !loud; start += kBlock) {
-                        double power = 0.0;
-                        for (std::size_t i = start; i < start + kBlock; ++i) power += static_cast<double>(turn.samples[i]) * turn.samples[i];
-                        loud = std::sqrt(power / kBlock) > kLoud;
-                    }
-                    if (loud) listener.lastLoud = now;
-                    if (loud && !listener.talking && talking < kMostSpeakers) {
-                        if (!listener.recognizer || listener.version != version) {
-                            drop(listener);
-                            listener.recognizer = vosk.create(model, static_cast<float>(kRate), grammar.c_str());
-                            listener.version = version;
-                            if (listener.recognizer) vosk.setVersions(listener.recognizer, kVersions);
+                    listener.ear.Listen(turn.samples, [&](const std::vector<std::int16_t>& samples) {
+                        if (!listener.talking) {
+                            if (!turn.mine && talking >= kMostSpeakers) return;
+                            if (!listener.recognizer || listener.version != version) {
+                                drop(listener);
+                                listener.recognizer = vosk.create(model, static_cast<float>(kRate), grammar.c_str());
+                                listener.version = version;
+                                if (listener.recognizer) vosk.setVersions(listener.recognizer, kVersions);
+                            }
+                            if (!listener.recognizer) return;
+                            listener.talking = true;
+                            ++talking;
                         }
-                        if (!listener.recognizer) continue;
-                        listener.talking = true;
-                        ++talking;
-                        turn.samples.insert(turn.samples.begin(), listener.before.begin(), listener.before.end());
-                        listener.before.clear();
-                    }
-                    if (!listener.talking) {
-                        listener.before.insert(listener.before.end(), turn.samples.begin(), turn.samples.end());
-                        if (listener.before.size() > kLeadIn) listener.before.erase(listener.before.begin(), listener.before.end() - static_cast<std::ptrdiff_t>(kLeadIn));
-                        continue;
-                    }
-                    if (!turn.samples.empty() && vosk.accept(listener.recognizer, turn.samples.data(), static_cast<int>(turn.samples.size())) == 1) {
-                        Answer(vosk.result(listener.recognizer), brain, listener, turn.source, turn.mine);
-                    }
-                    if (now - listener.lastLoud > kHang) {
+                        if (vosk.accept(listener.recognizer, samples.data(), static_cast<int>(samples.size())) == 1) {
+                            Answer(vosk.result(listener.recognizer), brain, listener, turn.source, turn.mine);
+                        }
+                    }, [&] {
+                        if (!listener.talking) return;
                         Answer(vosk.finish(listener.recognizer), brain, listener, turn.source, turn.mine);
                         listener.talking = false;
                         --talking;
-                    }
+                    });
                 }
             }
             for (auto& [key, listener] : listeners) drop(listener);
@@ -446,8 +429,13 @@ namespace Hamburbur::Speech {
         return wakeWords;
     }
 
-    void Own(const float* data, int count, int channels, int rate) { Push(&ownStream, true, data, count, channels, rate); }
-    void Own(const std::int16_t* data, int count, int channels, int rate) { Push(&ownStream, true, data, count, channels, rate); }
+    void Own(const void* source, const float* data, int count, int channels, int rate) {
+        if (Mine(source, data, count)) Push(&ownStream, true, data, count, channels, rate);
+    }
+
+    void Own(const void* source, const std::int16_t* data, int count, int channels, int rate) {
+        if (Mine(source, data, count)) Push(&ownStream, true, data, count, channels, rate);
+    }
 
     void Deafen(double seconds) {
         deafUntil = std::max(deafUntil.load(), Runtime::Now() + seconds);

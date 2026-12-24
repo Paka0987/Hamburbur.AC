@@ -26,6 +26,7 @@ namespace Hamburbur::BotBrain {
         const std::map<std::string, const char*, std::less<>> kSame = {{"golden", "gold"}, {"gigantic", "giant"}, {"massive", "giant"}, {"enormous", "huge"}, {"violet", "purple"},
                                                                        {"magenta", "pink"}, {"lime", "green"}, {"dont", "don't"}};
         constexpr int kGoldHue = 35;
+        constexpr float kNear = 0.8f;
 
         const std::map<std::string, const char*, std::less<>> kNicknames = {
             {"sniper", "item_precision_rifle"}, {"sniper rifle", "item_precision_rifle"}, {"rifle", "item_precision_rifle"},
@@ -184,6 +185,15 @@ namespace Hamburbur::BotBrain {
                 score = points;
                 most = same;
                 best = &entry;
+            }
+            return best;
+        }
+
+        const Named* Inside(const std::vector<Named>& list, const List& said) {
+            const Named* best = nullptr;
+            for (const Named& entry : list) {
+                if (entry.words.empty() || (best && entry.words.size() <= best->words.size()) || std::all_of(entry.words.begin(), entry.words.end(), Modifies)) continue;
+                if (std::search(said.begin(), said.end(), entry.words.begin(), entry.words.end()) != said.end()) best = &entry;
             }
             return best;
         }
@@ -372,6 +382,10 @@ namespace Hamburbur::BotBrain {
                 request.wish = Wish::Item;
                 request.target = item->id;
                 used = item->words;
+            } else if (const Named* named = sure ? Inside(Items(), asked) : nullptr) {
+                request.wish = Wish::Item;
+                request.target = named->id;
+                used = named->words;
             } else if (item && sure && itemScore >= 0.3f) {
                 request.wish = Wish::Maybe;
                 request.target = item->id;
@@ -744,6 +758,18 @@ namespace Hamburbur::BotBrain {
 
     const Brain::Control* Brain::Match(const List& asked, float least) const {
         const Control* best = nullptr;
+        std::size_t longest = 0;
+        if (least < 0.9f) {
+            for (const Control& control : mods) {
+                for (const std::vector<List>& parts : control.spoken) {
+                    const auto same = [](const std::string& word, const List& choices) { return Contains(choices, word) || Contains(Singles(choices), word); };
+                    if (parts.size() <= longest || std::search(asked.begin(), asked.end(), parts.begin(), parts.end(), same) == asked.end()) continue;
+                    longest = parts.size();
+                    best = &control;
+                }
+            }
+            if (best) return best;
+        }
         float most = 0.0f;
         bool tied = false;
         for (const Control& control : mods) {
@@ -780,18 +806,19 @@ namespace Hamburbur::BotBrain {
 
         std::vector<List> clauses(1);
         for (const std::string& word : said) {
-            if (word == "and" || word == "then" || word == "also" || word == "plus") clauses.emplace_back();
-            else clauses.back().push_back(word);
+            const bool joins = word == "and" || word == "then" || word == "also" || word == "plus";
+            const bool next = word == "on" || word == "off";
+            const Turn before = joins || !next ? Turn{} : ReadTurn(clauses.back());
+            if (joins || (before.way >= 0 && !before.rest.empty())) clauses.emplace_back();
+            if (!joins) clauses.back().push_back(word);
         }
         std::vector<Request> found;
         Turn last = all;
         for (const List& clause : clauses) {
             Turn turn = ReadTurn(clause);
             const bool own = turn.way >= 0;
-            if (!own) {
-                turn.way = last.way;
-                turn.sure = last.sure;
-            }
+            if (!own) turn.way = last.way;
+            turn.sure |= last.sure;
             last = turn;
             if (turn.rest.empty() || found.size() >= kMost) continue;
             const Control* mod = Match(turn.rest, turn.sure && level != Level::Chat ? kClose : kExact);
@@ -834,6 +861,7 @@ namespace Hamburbur::BotBrain {
             names = std::move(longer);
         }
         for (const std::string& name : names) for (const char* before : {"", "hey ", "okay "}) phrases.insert(before + name);
+        const std::string wake = WakeWords();
         for (const List& choices : called) phrases.insert(choices.begin(), choices.end());
         const auto add = [&](const std::string& phrase) {
             const List parts = Split(phrase);
@@ -851,9 +879,12 @@ namespace Hamburbur::BotBrain {
                                    "i love you", "i hate you", "good bot", "bad bot", "good job", "you're stupid", "you're dumb", "you're cool", "awesome", "goodbye", "bye", "good morning", "good night",
                                    "tell me a fact", "sing a song", "should i", "will i", "am i", "is it", "does", "did", "give everyone a", "everybody", "someone", "nearest player", "closest player", "random player",
                                    "something to eat", "something to drink", "i'm hungry", "i'm thirsty", "i'm bored", "for", "on", "couple of", "a dozen", "pair of", "hundred", "any", "whatever", "hand me a", "in", "instead",
-                                   "giveaway", "giveaways", "giveaway bag", "giveaway bags", "a giveaway bag", "do a giveaway", "start a giveaway", "host a giveaway", "give away", "bag", "bags", "money bag", "money bags", "a money bag", "bag of money", "bags of money", "a bag of money", "bag of cash", "cash bag", "bag of gold", "bags of gold", "sack of money", "moneybags", "hundred and fifty", "two hundred and fifty"}) add(phrase);
-        for (const char* number : kNumbers) add(number);
-        for (const auto& [name, value] : kTens) add(name);
+                                   "giveaway", "giveaways", "giveaway bag", "giveaway bags", "a giveaway bag", "do a giveaway", "start a giveaway", "host a giveaway", "give away", "bag", "bags", "money bag", "money bags", "a money bag", "bag of money", "bags of money", "a bag of money", "bag of cash", "cash bag", "bag of gold", "bags of gold", "sack of money", "moneybags", "hundred and fifty", "two hundred and fifty"}) {
+            add(phrase);
+            add(wake + " " + phrase);
+        }
+        for (const char* number : kNumbers) add(wake + " spawn " + number);
+        for (const auto& [name, value] : kTens) add(wake + " spawn " + name);
         for (const auto& [name, hue] : kColours) add(name);
         for (const auto& [name, size] : kSizes) add(name);
         for (const auto& [name, step] : kSteps) add(name);
@@ -865,17 +896,23 @@ namespace Hamburbur::BotBrain {
         }
         for (const auto& group : {kSpawnWords, kGoWords}) for (const std::string& word : group) add(word);
         for (const std::string& id : Data::items) {
-            add(SpokenItem(id));
+            for (const char* before : {" spawn a ", " spawn "}) add(wake + before + SpokenItem(id));
+            add(SpokenItem(id) + " and a");
             for (const std::string& word : Split(SpokenItem(id))) if (word.size() > 2 && words.Has(word + "s")) add(word + "s");
         }
-        for (const std::string& id : Data::mobs) add(SpokenMonster(id));
+        for (const std::string& id : Data::mobs) add(wake + " spawn a " + SpokenMonster(id));
         for (const auto& [name, parts] : players) for (const List& choices : parts) for (const std::string& word : choices) add(word);
+        for (const auto& [name, parts] : players) {
+            List spoken;
+            for (const List& choices : parts) spoken.push_back(choices.front());
+            for (const char* before : {" teleport to ", " tp to "}) add(wake + before + Join(spoken));
+        }
         if (mods.empty()) return {phrases.begin(), phrases.end()};
         for (const char* phrase : {"turn on", "turn off", "switch on", "switch off", "turn off all mods", "turn off everything", "turn everything off", "disable all mods", "all mods", "mod"}) add(phrase);
         for (const auto& [name, way] : kSwitchWords) add(name);
         for (const auto& [name, way] : kPressWords) add(name);
         for (const Control& control : mods) {
-            for (const std::string& phrase : control.phrases) for (const char* before : {"", "turn on ", "turn off "}) add(before + phrase);
+            for (const std::string& phrase : control.phrases) for (const char* before : {" turn on ", " turn off ", " press "}) add(wake + before + phrase + " and");
             for (const std::vector<List>& parts : control.spoken) for (const List& choices : parts) for (const std::string& word : choices) add(word);
         }
         return {phrases.begin(), phrases.end()};
@@ -1095,6 +1132,11 @@ namespace Hamburbur::BotBrain {
         if (any) std::erase_if(requests, [](const Request& request) { return Failed(request) && request.wish != Wish::UnknownItem; });
         else if (requests.size() > 1) requests.resize(1);
         if (requests.empty() && named) requests.push_back({Wish::Confused});
+        if (!any && named && !mods.empty()) {
+            List whole;
+            for (const std::string& word : said) if (!kModFiller.contains(word) && !kPressWords.contains(word)) whole.push_back(Single(word));
+            if (const Control* mod = whole.empty() ? nullptr : Match(whole, kNear)) return {{Wish::Switch, mod->name, kFlip}};
+        }
         return requests;
     }
 

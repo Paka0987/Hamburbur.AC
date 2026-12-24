@@ -179,6 +179,7 @@ add_library(HamburburAC SHARED
         src/Mods/RobotVoice.cpp
         src/Mods/Size.cpp
         src/Mods/Sound.cpp
+        src/Mods/Ear.cpp
         src/Mods/Speech.cpp
         src/Mods/Survival.cpp
         src/Mods/Tags.cpp

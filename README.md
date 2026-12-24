@@ -149,6 +149,8 @@ Turn on **Voice Control** in **Burger Bot** and switch your mods by talking. It 
 - "Burger Bot, press Unstuck" for buttons
 - "Burger Bot, turn off all mods" turns off everything except Voice Control
 
+You can talk normally or quietly, and it is fine to pause for a moment after his name. If other people talk close to your mic, he may miss a word, so say it again.
+
 If you changed the bot's name, use that name. After the first command you can leave the name out for a few seconds. **Answers To** on the Burger Bot page shows how to say the name.
 
 ## Installing with the launcher

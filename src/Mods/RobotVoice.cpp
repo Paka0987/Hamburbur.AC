@@ -20,6 +20,30 @@ namespace Hamburbur::RobotVoice {
         constexpr double kMostGain = 8.0;
         constexpr double kKnee = 0.7;
 
+        struct Spoken {
+            const char* word;
+            std::initializer_list<const char*> sounds;
+        };
+
+        constexpr Spoken kSpoken[] = {
+            {"burger", {"b", "er1", "g", "ih0", "r"}},
+            {"burgers", {"b", "er1", "g", "ih0", "r", "z"}},
+            {"hamburger", {"hh", "ae1", "m", "b", "er0", "g", "ih0", "r"}},
+            {"hamburgers", {"hh", "ae1", "m", "b", "er0", "g", "ih0", "r", "z"}},
+            {"cheeseburger", {"ch", "iy1", "z", "b", "er0", "g", "ih0", "r"}},
+        };
+
+        void Teach(cst_voice* voice) {
+            if (!voice || !feat_present(voice->features, "lexicon")) return;
+            cst_lexicon* const lexicon = val_lexicon(feat_val(voice->features, "lexicon"));
+            for (const Spoken& entry : kSpoken) {
+                cst_val* sounds = nullptr;
+                for (const char* sound : entry.sounds) sounds = cons_val(string_val(sound), sounds);
+                cst_val* const word = cons_val(string_val(entry.word), cons_val(string_val("nil"), val_reverse(sounds)));
+                lexicon->lex_addenda = cons_val(word, lexicon->lex_addenda);
+            }
+        }
+
         std::string Readable(const std::string& text) {
             std::string result;
             for (const char c : text) {
@@ -59,7 +83,9 @@ namespace Hamburbur::RobotVoice {
         std::scoped_lock guard(lock);
         static cst_voice* const voice = [] {
             flite_init();
-            return register_cmu_us_rms(nullptr);
+            cst_voice* const made = register_cmu_us_rms(nullptr);
+            Teach(made);
+            return made;
         }();
         if (!voice) return {};
         const std::unique_ptr<cst_wave, decltype(&delete_wave)> wave(flite_text_to_wave(words.c_str(), voice), delete_wave);

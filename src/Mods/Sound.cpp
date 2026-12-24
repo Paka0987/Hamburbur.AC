@@ -400,8 +400,8 @@ namespace Hamburbur {
         bool Recent(const std::atomic<double>& time) { return Runtime::Now() - time.load() < 1.0; }
 
         template <typename T>
-        void Mix(Path path, const char* name, T* data, int count, int channels, int rate) {
-            if (Speech::HearsMe() && (path == WebRtc || !Recent(lastOutgoing))) Speech::Own(data, count, channels, rate);
+        void Mix(Path path, const char* name, const void* source, T* data, int count, int channels, int rate) {
+            if (Speech::HearsMe() && (path == WebRtc || !Recent(lastOutgoing))) Speech::Own(source, data, count, channels, rate);
             if (!Options::boardMic.On() || !data || count <= 0 || channels <= 0) return;
             if (rate < 8000 || rate > 192000) rate = kBoardRate;
             const float gain = Options::boardVolume.Float();
@@ -424,7 +424,7 @@ namespace Hamburbur {
         void NewOutgoing(void* source, float* data, int rate, int channels, int count, void* method) {
             if (data && count > 0 && count <= 192000 && channels > 0) {
                 lastOutgoing = Runtime::Now();
-                Mix(WebRtc, "WebRTC", data, count, channels, rate);
+                Mix(WebRtc, "WebRTC", source, data, count, channels, rate);
             }
             oldOutgoing(source, data, rate, channels, count, method);
         }
@@ -433,7 +433,7 @@ namespace Hamburbur {
             if (self && samples && channels > 0 && !Recent(lastOutgoing)) {
                 int rate = kBoardRate;
                 if (rateOffset > 0) std::memcpy(&rate, static_cast<const char*>(self) + rateOffset, sizeof rate);
-                Mix(WebRtc, "VoiceSync microphone", samples->GetData(), static_cast<int>(samples->GetSize()), channels, rate);
+                Mix(WebRtc, "VoiceSync microphone", self, samples->GetData(), static_cast<int>(samples->GetSize()), channels, rate);
             }
             oldMicrophone(self, samples, channels, method);
         }
@@ -445,7 +445,7 @@ namespace Hamburbur {
             const int rate = processor[0];
             const int channels = processor[1];
             if (rate < 8000 || rate > 192000 || channels < 1 || channels > 8) return result;
-            Mix(Photon, "Photon filter", data + offset, rate / 100 * channels, channels, rate);
+            Mix(Photon, "Photon filter", processor, data + offset, rate / 100 * channels, channels, rate);
             if (voice && Sending()) *voice = true;
             return result;
         }
@@ -456,7 +456,7 @@ namespace Hamburbur {
             lastWrapper = Runtime::Now();
             const int rate = wrapperRate.IsValid() ? wrapperRate[self]() : kBoardRate;
             const int channels = wrapperChannels.IsValid() ? wrapperChannels[self]() : 1;
-            Mix(Photon, "Photon microphone", samples->GetData(), static_cast<int>(samples->GetSize()), channels, rate);
+            Mix(Photon, "Photon microphone", self, samples->GetData(), static_cast<int>(samples->GetSize()), channels, rate);
             return ready;
         }
 
@@ -477,7 +477,7 @@ namespace Hamburbur {
                 if (known == encoders.end()) return;
                 format = known->second;
             }
-            Mix(Photon, "Photon encoder", const_cast<T*>(data), frames * format.second, format.second, format.first);
+            Mix(Photon, "Photon encoder", encoder, const_cast<T*>(data), frames * format.second, format.second, format.first);
         }
 
         int NewEncode(void* encoder, const std::int16_t* data, int frames, unsigned char* out, int size) {
