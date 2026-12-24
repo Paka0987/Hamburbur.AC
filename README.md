@@ -23,8 +23,8 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 | Settings | Themes, menu, color, animation, sound, notifications, laser panel, mod settings and presets |
 | Enabled Mods / Favorite Mods | Quick access to what you use |
 | Movement | Flying, Speed, Climbing, Stick Walk, Jump Button, Glider, Soft Landing, Noclip, Gravity Modifier |
-| Teleport | Waypoints, Places, Players, Go Back, Unstuck, Home Trip, Rewind, Void Rescue, Teleport Gun, Fly Towards Gun, Ender Pearl |
-| Yourself | Quick Wheel, size, arm length, money, RPC Blocker |
+| Teleport | Waypoints, Players, Go Back, Unstuck, Home Trip, Rewind, Void Rescue, Teleport Gun, Fly Towards Gun, Ender Pearl |
+| Yourself | Quick Wheel, Size Changer, Long Arms, money, RPC Blocker |
 | Rig | Ghost Monkey, Invisible, Rig Gun, Grab Rig, Fake Lag, Spin Bot, Head Trick |
 | Visual | Tracers and boxes, Player Names, Monster Names, Loot Names, Wrist Info, Radar, Night Vision, Head Lamp, Breadcrumb Trail, Performance Mode |
 | Items | Recall Item, Item Kit, Send Nearby Loot, Auto Send Loot, Gather Loot, Loot Gun, Item List, Spawn Items, Edit Items, Builder, Item Domain, Item Black Hole, Item Finder |
@@ -69,6 +69,10 @@ The **Rig** tab changes the body other players see. You keep walking around norm
 - **Spin Bot** spins your body. **Head Trick** spins, flips or shakes only your head.
 - **Rig Settings** has the button for Ghost Monkey and Invisible, the lag time, the spin speed and the head trick. Pick another button there if you jump with A.
 
+## Your size
+
+**Size Changer** in **Yourself** makes you small or big, from 0.3 to 3 times your normal size, and other players see it too. Being bigger also gives you more health, that is how the game does it. Hold the left grip and push the left stick up or down to change it, and click the stick for your normal size. **Player Size** in Movement Settings does the same.
+
 ## Looting
 
 - **Loot Names** shows what the loose items around you are, through walls.
@@ -98,13 +102,19 @@ The **Experimental** tab has things that should work but have not been tried in 
 - **Bag Of Held Item** drops a bag full of copies of what you hold, with the same color and size.
 - **Item Kit Bag** drops one bag with everything from your **Item Kit** in it.
 
+## Spawning a lot
+
+The game's server watches how fast every player spawns and gives a strike above 50 items in a second. The whole menu stays at 20 a second or less, so big batches come out one after another. If a room still removes what Burger Bot makes, he waits, goes slower and tries those items once more. If that does not help he stops and tells you.
+
+To get more items into a room, put them in bags: **Giveaway Bags** hold up to 30 items each.
+
 ## Burger Bot
 
 Turn on **Burger Bot** and people near you can ask it for things by voice:
 
 - "Burger Bot, spawn a banana" or "spawn three big red pistols"
 - "Burger Bot, spawn something random"
-- "Burger Bot, spawn two hundred and fifty bananas". You can ask for up to 250. **Most Items For Others** limits what other players get, 5 unless you change it.
+- "Burger Bot, spawn two hundred and fifty bananas". You can ask for up to 250. **Most Items For Others** limits what other players get, 5 unless you change it. Big orders take a while, about 30 seconds for 250.
 - "Burger Bot, do a giveaway", "spawn three giveaway bags" or "giveaway bags for everyone"
 - "Burger Bot, spawn a money bag", "five bags of money" or "give Bob a money bag"
 - "Burger Bot, TP to me" or "TP to" and a player name. This moves only you.
@@ -115,6 +125,7 @@ Turn on **Burger Bot** and people near you can ask it for things by voice:
 - "What's your GitHub" or "what's your Discord" says where to get the menu and who to contact
 - "Roast Blue Star" or "do you like Blue Star". He has beef with that bot and also butts in when he hears the name, at most once every 25 seconds. Turn off **Bot Hates Blue Star** to stop that.
 - "Delete that", "clean up", "go back", "be quiet"
+- Company coins and research points are not physically possible, and he says so
 
 For about 14 seconds after an answer you can follow up without saying his name: "another one", "make it bigger", "two more", "same but blue". If he is not sure he asks, and you can answer "yes" or "no". Requests made while he is busy wait in line.
 

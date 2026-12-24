@@ -10,7 +10,7 @@ namespace Hamburbur::BotBrain {
     enum class Wish {
         None, Listen, Item, RandomItem, Monster, ToPlayer, ToSpeaker, NearestPlayer, RandomPlayer, GoBack, Clean, Cancel, AskItem, AskPlayer, Maybe, Have,
         UnknownItem, UnknownPlayer, CantBring, Greet, WhereIs, WhoIsHere, Time, Coin, Dice, Sum, MyName, Repeat, Menu, Hello, Help, Who, Maker, GitHub, Discord, Beef, Truce, Age, HowAreYou,
-        Robot, Love, Praise, Insult, Bye, Joke, Fact, Sing, EightBall, Burger, Thanks, Okay, Quiet, Confused
+        Robot, Love, Praise, Insult, Bye, Joke, Fact, Sing, EightBall, Burger, Thanks, Okay, Quiet, Impossible, Confused
     };
 
     struct Request {

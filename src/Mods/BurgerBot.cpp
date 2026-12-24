@@ -11,7 +11,10 @@
 #include "RobotVoice.hpp"
 #include "Sound.hpp"
 #include "SpawnGuard.hpp"
+#include "SpawnPace.hpp"
 #include "Speech.hpp"
+
+#include <android/log.h>
 
 #include <algorithm>
 #include <cctype>
@@ -31,10 +34,13 @@ namespace Hamburbur::BurgerBot {
 
     namespace {
         constexpr const char* kVoice = "Burger Bot";
-        constexpr double kSpawnGap = 0.15;
-        constexpr double kFastGap = 0.025;
+        constexpr double kSpawnGap = 0.12;
+        constexpr double kSlowGap = 0.4;
         constexpr double kBagGap = 0.2;
-        constexpr std::size_t kManyOrders = 10;
+        constexpr double kYoung = 1.5;
+        constexpr double kBreak = 5.0;
+        constexpr double kSlowTime = 60.0;
+        constexpr std::size_t kMostLost = 3;
         constexpr int kMostForMe = 250;
         constexpr float kSpeakerRange = 3.0f;
         constexpr float kInFront = 0.9f;
@@ -54,6 +60,7 @@ namespace Hamburbur::BurgerBot {
             float size = 0.0f;
             int batch = 0;
             bool gift = false;
+            bool again = false;
         };
 
         struct Job {
@@ -64,17 +71,30 @@ namespace Hamburbur::BurgerBot {
 
         struct Made {
             Ref<::Component> item;
+            Order order;
             int batch = 0;
+            double born = 0.0;
+            bool lost = false;
+        };
+
+        struct Tally {
+            int made = 0;
+            int lost = 0;
+            double shortest = 0.0;
         };
 
         std::vector<std::unique_ptr<Other>> others;
         std::deque<Order> orders;
         std::deque<Job> line;
         std::deque<std::unique_ptr<Made>> made;
+        std::vector<Order> lost;
+        Tally tally;
         std::optional<Vector3> cameFrom;
         std::string lastSaid;
         int batch = 0;
         double nextSpawn = 0.0;
+        double breakSince = 0.0;
+        double slowUntil = 0.0;
         double nextRequest = 0.0;
         double nextBeef = 0.0;
         Mod* mod = nullptr;
@@ -196,8 +216,14 @@ namespace Hamburbur::BurgerBot {
             return "I have " + BotBrain::Number(static_cast<int>(Data::items.size())) + " items. Today I like " + BotTalk::List(names) + ".";
         }
 
+        void Drop() {
+            orders.clear();
+            lost.clear();
+            for (const auto& entry : made) entry->order.again = true;
+        }
+
         std::string Clean(bool all) {
-            if (all) orders.clear();
+            if (all) Drop();
             std::erase_if(made, [](const auto& entry) { return !entry->item.Get() || !entry->item.Get()->Alive(); });
             if (made.empty()) return "There is nothing to clean.";
             const int newest = made.back()->batch;
@@ -367,7 +393,7 @@ namespace Hamburbur::BurgerBot {
             if (std::none_of(heard.requests.begin(), heard.requests.end(), Works)) {
                 const Request& request = heard.requests.front();
                 if (request.wish == Wish::Quiet || request.wish == Wish::Cancel) {
-                    orders.clear();
+                    Drop();
                     line.clear();
                 }
                 if (request.wish == Wish::Quiet) return SoundBoard::Stop();
@@ -388,28 +414,71 @@ namespace Hamburbur::BurgerBot {
 
         void SpawnNext() {
             const double now = Runtime::Now();
-            if (orders.empty() || now < nextSpawn) return;
+            if (orders.empty() || now < nextSpawn || !SpawnPace::Ready()) return;
             const Order order = std::move(orders.front());
             orders.pop_front();
             const bool bag = BotBrain::IsBag(order.id);
             const Giveaway::Kind kind = order.id == BotBrain::kMoneyBag ? Giveaway::Kind::Money : Giveaway::Kind::Giveaway;
-            nextSpawn = now + (bag ? kBagGap : orders.size() > kManyOrders ? kFastGap : kSpawnGap);
+            nextSpawn = now + (now < slowUntil ? kSlowGap : bag ? kBagGap : kSpawnGap);
             const bool styled = order.hue >= 0 || order.size != 0.0f;
             ::Component* item = bag ? Giveaway::Spawn(order.place, order.gift, kind)
                               : styled ? ItemMods::SpawnStyled(order.id, order.place, Quaternion(), std::max(order.hue, 0), order.hue >= 0 ? 127 : 0, order.size)
                                        : ItemMods::Spawn(order.id, order.place, Quaternion());
-            if (!item) return orders.clear();
+            if (!item) return Drop();
             if (!bag) ItemMods::Hold(item, true);
             auto entry = std::make_unique<Made>();
             entry->item.Set(item);
+            entry->order = order;
             entry->batch = order.batch;
+            entry->born = now;
             made.push_back(std::move(entry));
+            ++tally.made;
             if (made.size() > kMostKept) made.pop_front();
+        }
+
+        void Retry(Order order) {
+            if (order.again) return;
+            order.again = true;
+            orders.push_front(std::move(order));
+        }
+
+        void WatchNew() {
+            const double now = Runtime::Now();
+            const auto young = [now](const auto& entry) { return now - entry->born < kYoung; };
+            for (auto entry = made.rbegin(); entry != made.rend() && young(*entry); ++entry) {
+                Made& item = **entry;
+                if (item.lost || Prefabs::Exists(item.item.Get())) continue;
+                item.lost = true;
+                const double age = now - item.born;
+                tally.shortest = tally.lost ? std::min(tally.shortest, age) : age;
+                ++tally.lost;
+                if (item.born < breakSince) Retry(item.order);
+                else lost.push_back(item.order);
+            }
+            if (lost.size() >= kMostLost) {
+                const bool tried = now < slowUntil;
+                __android_log_print(ANDROID_LOG_WARN, "Hamburbur", "bot items: %d made, %d gone by themselves (shortest %.2f s), %d waiting, %s", tally.made, tally.lost, tally.shortest,
+                                    static_cast<int>(orders.size()), tried ? "stopping" : "slowing down");
+                breakSince = now;
+                if (tried) {
+                    Drop();
+                    return Speak("The room keeps taking my items away, so I stopped. Clean up first, or try again later.");
+                }
+                nextSpawn = now + kBreak;
+                slowUntil = nextSpawn + kSlowTime;
+                for (Order& order : lost) Retry(std::move(order));
+                lost.clear();
+                return Runtime::Notify(Config::BotName(), "The room removed some items, so the rest comes slower");
+            }
+            if (!orders.empty() || (!made.empty() && young(made.back()))) return;
+            lost.clear();
+            if (tally.made > 0) __android_log_print(ANDROID_LOG_INFO, "Hamburbur", "bot items: %d made, %d gone by themselves (shortest %.2f s)", tally.made, tally.lost, tally.shortest);
+            tally = {};
         }
 
         void Close() {
             Speech::Stop();
-            orders.clear();
+            Drop();
             line.clear();
             made.clear();
             cameFrom.reset();
@@ -436,13 +505,19 @@ namespace Hamburbur::BurgerBot {
         if (!mod || !mod->enabled.load()) return;
         try {
             for (const Speech::Heard& heard : Speech::Take()) Handle(heard);
+            WatchNew();
             NextJob();
             SpawnNext();
         } catch (const std::exception& error) {
-            orders.clear();
+            Drop();
             line.clear();
             Runtime::Notify(Config::BotName(), error.what());
         }
+    }
+
+    void Forget() {
+        Drop();
+        made.clear();
     }
 
     std::string Status() { return Speech::Status(); }

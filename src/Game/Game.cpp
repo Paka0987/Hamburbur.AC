@@ -2,6 +2,7 @@
 #include "Core.hpp"
 #include "Prefabs.hpp"
 #include "SpawnGuard.hpp"
+#include "SpawnPace.hpp"
 #include "Data.hpp"
 
 #include <android/log.h>
@@ -141,19 +142,52 @@ namespace Hamburbur::Game {
 
     float Player::Scale() {
         static BNM::Method<float> method = PlayerType().GetMethod("get_playerScale", 0);
-        return method[this]();
+        return method.IsValid() ? method[this]() : 1.0f;
     }
 
     void Player::SetScale(float value) {
         static BNM::Method<void> method = PlayerType().GetMethod("set_playerScale", 1);
-        method[this](value);
+        if (method.IsValid()) method[this](value);
+    }
+
+    namespace {
+        Il2CppObject* SizeHolder() {
+            static BNM::Method<Il2CppObject*> app = Find("App").GetMethod("get_state", 0);
+            static BNM::Method<Il2CppObject*> own = Find("AppState").GetMethod("get_player", 0);
+            static BNM::Method<Il2CppObject*> size = Find("PlayerState").GetMethod("get_avatarScale", 0);
+            if (!app.IsValid() || !own.IsValid() || !size.IsValid()) return nullptr;
+            Il2CppObject* state = app();
+            Il2CppObject* mine = state ? own[state]() : nullptr;
+            return mine ? size[mine]() : nullptr;
+        }
+
+        bool Direct(const BNM::MethodBase& method, const BNM::IL2CPP::Il2CppType* type) {
+            return method.GetOffset() && !method.GetInfo()->has_full_generic_sharing_signature && type && type->type == BNM::IL2CPP::IL2CPP_TYPE_R4;
+        }
+    }
+
+    std::optional<float> BodySize() {
+        Il2CppObject* holder = SizeHolder();
+        if (!holder) return std::nullopt;
+        static BNM::Method<float> method = BNM::Class(holder).GetMethod("get_value", 0);
+        static const bool usable = method.IsValid() && Direct(method, method.GetInfo()->return_type);
+        if (!usable) return std::nullopt;
+        return method[holder]();
+    }
+
+    bool SetBodySize(float value) {
+        Il2CppObject* holder = SizeHolder();
+        if (!holder) return false;
+        static BNM::Method<void> method = BNM::Class(holder).GetMethod("set_value", 1);
+        static const bool usable = method.IsValid() && Direct(method, method.GetInfo()->parameters[0]);
+        if (!usable) return false;
+        return !BNM::TryInvoke([&] { method[holder](value); }).IsValid();
     }
 
     void Player::Teleport(Vector3 position) {
-        static BNM::Method<Il2CppObject*> getLocal = NetPlayer::Type().GetMethod("get_localPlayer", 0);
         static BNM::Method<void> teleport = NetPlayer::Type().GetMethod("RPC_Teleport", {"position"});
-        auto* local = reinterpret_cast<NetPlayer*>(getLocal());
-        if (!local || !local->Alive() || !local->IsMine()) return;
+        NetPlayer* local = NetPlayer::Local();
+        if (!local) return;
         teleport[local](position);
         Rigid()->SetVelocity(Vector3(0, 0, 0));
     }
@@ -161,6 +195,23 @@ namespace Hamburbur::Game {
     BNM::Class NetPlayer::Type() {
         static BNM::Class type = Game::Find("NetPlayer");
         return type;
+    }
+
+    NetPlayer* NetPlayer::Local() {
+        static BNM::Method<Il2CppObject*> method = Type().GetMethod("get_localPlayer", 0);
+        auto* local = method.IsValid() ? reinterpret_cast<NetPlayer*>(method()) : nullptr;
+        return local && local->Alive() && local->IsMine() ? local : nullptr;
+    }
+
+    std::optional<float> NetPlayer::Scale() {
+        static BNM::Method<float> method = Type().GetMethod("get_playerScale", 0);
+        if (!method.IsValid()) return std::nullopt;
+        return method[this]();
+    }
+
+    void NetPlayer::SetScale(float value) {
+        static BNM::Method<void> method = Type().GetMethod("set_playerScale", 1);
+        if (method.IsValid()) method[this](value);
     }
 
     bool NetPlayer::IsMine() {
@@ -309,6 +360,7 @@ namespace Hamburbur::Game {
         static BNM::Method<Il2CppObject*> current = type.GetMethod("SpawnItem", {"itemID", "position", "rotation", "onBeforeSpawned", "source"});
         static BNM::Method<Il2CppObject*> older = type.GetMethod("SpawnItem", {"itemID", "position", "rotation", "onBeforeSpawned"});
         if (!SpawnGuard::Begin(id)) return nullptr;
+        SpawnPace::Count();
         Il2CppObject* callback = nullptr;
         Il2CppObject* spawned = current.IsValid() ? current(BNM::CreateMonoString(id), position, rotation, callback, 0)
                                                   : older(BNM::CreateMonoString(id), position, rotation, callback);

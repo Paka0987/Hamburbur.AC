@@ -10,7 +10,6 @@ namespace Hamburbur::Category {
 
     inline constexpr const char* kTeleport = "Teleport";
     inline constexpr const char* kWaypoints = "Waypoints";
-    inline constexpr const char* kPlaces = "Places";
     inline constexpr const char* kPlayers = "Players";
 
     inline constexpr const char* kSelf = "Yourself";
@@ -56,7 +55,6 @@ namespace Hamburbur::Category {
             {kClimbing, kMovement},
             {kTeleport, kTop},
             {kWaypoints, kTeleport},
-            {kPlaces, kTeleport},
             {kPlayers, kTeleport},
             {kSelf, kTop},
             {kRig, kTop},

@@ -6,6 +6,7 @@
 #include "Loot.hpp"
 #include "Motion.hpp"
 #include "SpawnGuard.hpp"
+#include "SpawnPace.hpp"
 #include "Weapons.hpp"
 
 #include <json.hpp>
@@ -176,7 +177,7 @@ namespace Hamburbur::Kits {
         if (!loaded) Load();
         if (Weapons::CanSeeHeldItems()) Watch();
         const double now = Runtime::Now();
-        if (queue.empty() || now < nextSpawn) return;
+        if (queue.empty() || now < nextSpawn || !SpawnPace::Ready()) return;
         nextSpawn = now + kSpawnGap;
         const ItemMods::Style item = queue.front();
         queue.pop_front();

@@ -17,7 +17,7 @@ namespace Hamburbur::ItemMods {
     std::optional<Style> Describe(::Component* held);
     float SpawnDelay();
     Game::Vector3 Pile(int index);
-    void SpawnInTurn(int count, const std::function<bool(int)>& spawn, float perSecond = 40.0f, int atOnce = 10);
+    void SpawnInTurn(int count, const std::function<bool(int)>& spawn, float perSecond = 20.0f, int atOnce = 10);
     void StopSpawning();
     void SpawnMany(float spacing, const std::function<::Component*(Game::Vector3)>& spawn, bool projectiles = false);
     void Hold(::Component* object, bool many = false);

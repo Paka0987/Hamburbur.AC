@@ -6,6 +6,7 @@
 #include "Game.hpp"
 #include "ItemMods.hpp"
 #include "Prefabs.hpp"
+#include "SpawnPace.hpp"
 
 #include <android/log.h>
 
@@ -238,7 +239,7 @@ namespace Hamburbur::Domain {
             if (Options::domainBackdrop.On()) {
                 for (int i = 0; i < 4 && tiles.size() < static_cast<std::size_t>(kTileColumns * kTileRows); ++i) AddTile();
             }
-            if (now >= nextSpawn) {
+            if (now >= nextSpawn && SpawnPace::Ready()) {
                 nextSpawn = now + 0.05;
                 const auto empty = std::find_if(slots.begin(), slots.end(), [](const Slot& slot) { return !slot.filled; });
                 if (empty != slots.end() && !Fill(*empty)) {

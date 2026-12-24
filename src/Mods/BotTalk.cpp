@@ -47,6 +47,7 @@ namespace Hamburbur::BotTalk {
                 {Wish::UnknownItem, {"Sorry, that is not on the menu.", "I do not know that item. Try another one."}},
                 {Wish::UnknownPlayer, {"I do not know that player."}},
                 {Wish::CantBring, {"I can not move other players. I can only teleport my boss."}},
+                {Wish::Impossible, {"Sorry, that is not physically possible.", "No, that is not physically possible. I only make items.", "Not physically possible, my friend. Do you want a banana?"}},
                 {Wish::Confused, {"I did not understand that.", "Please say that again.", "What was that?"}},
             };
             return answers;

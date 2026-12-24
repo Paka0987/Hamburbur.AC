@@ -263,6 +263,10 @@ namespace Hamburbur::BotBrain {
             }
         }
 
+        bool AskedImpossible(const List& said) {
+            return Any(said, {"research"}) || (Any(said, {"company", "company's"}) && Any(said, {"coin", "coins", "money", "cash"}));
+        }
+
         const char* AskedBag(const List& said) {
             const auto bag = [](const std::string& word) { return word == "bag" || word == "bags" || word == "sack" || word == "sacks"; };
             if (Any(said, {"moneybags"})) return kMoneyBag;
@@ -714,7 +718,7 @@ namespace Hamburbur::BotBrain {
                                    "random item", "anything", "surprise me", "some", "few", "please", "the", "and", "with", "item", "monster", "what", "how", "why", "yes", "no", "t p", "stuff",
                                    "another one", "one more", "two more", "do it again", "same thing", "same for me", "make it bigger", "make it smaller", "a bigger one", "a red one", "the usual", "but", "then", "also",
                                    "delete it", "delete that", "delete everything", "clean up", "get rid of", "undo", "remove", "never mind", "nevermind", "cancel", "don't", "yeah", "yep", "sure", "nope",
-                                   "where is", "where's", "where are you", "who is here", "who's here", "how many players", "how many people", "what time is it", "flip a coin", "roll a dice", "pick a number",
+                                   "where is", "where's", "where are you", "who is here", "who's here", "how many players", "how many people", "what time is it", "flip a coin", "company coins", "company coin", "give me company coins", "research points", "research point", "give me research points", "roll a dice", "pick a number",
                                    "plus", "minus", "times", "what is my name", "what's my name", "who am i", "what's your name", "what did you say", "say that again", "repeat that", "do you have a", "what do you have",
                                    "what's on the menu", "say hi to", "say hello to", "say bye to", "blue star", "roast blue star", "do you like blue star", "are you better than blue star", "say sorry to blue star", "be nice to blue star", "be friends with", "peace", "who made you", "what's your github", "git hub", "github link", "what's your discord", "discord link", "the link", "links", "download", "website", "source code", "contact", "where can i get this menu", "mod menu", "how old are you", "how are you", "are you a robot", "are you real", "are you human",
                                    "i love you", "i hate you", "good bot", "bad bot", "good job", "you're stupid", "you're dumb", "you're cool", "awesome", "goodbye", "bye", "good morning", "good night",
@@ -748,6 +752,7 @@ namespace Hamburbur::BotBrain {
         const bool verb = AnyOf(said, kSpawnWords) || AnyOf(said, kGoWords);
 
         if (has({"nevermind", "cancel"}) || all({"never", "mind"}) || (has({"don't", "never"}) && verb)) return {Wish::Cancel};
+        if (AskedImpossible(said)) return {Wish::Impossible};
         if (AskedBag(said)) return {};
         if (has({"discord", "contact"})) return {Wish::Discord};
         if (has({"github", "link", "links", "download", "website"}) || all({"git", "hub"}) || all({"source", "code"})) return {Wish::GitHub};
@@ -919,6 +924,8 @@ namespace Hamburbur::BotBrain {
         if (level != Level::Chat) {
             Request question = Question(said);
             if (question.wish != Wish::None) return {std::move(question)};
+        } else if (verb && AskedImpossible(said)) {
+            return {{Wish::Impossible}};
         } else if (Any(said, {"thanks", "thank"})) {
             return {{Wish::Thanks}};
         }

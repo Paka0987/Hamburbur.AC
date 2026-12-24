@@ -7,6 +7,7 @@
 #include "Gun.hpp"
 #include "ItemMods.hpp"
 #include "Prefabs.hpp"
+#include "SpawnPace.hpp"
 #include "Scene.hpp"
 
 #include <android/log.h>
@@ -208,7 +209,7 @@ namespace Hamburbur::Builder {
 
         void Fill() {
             const double now = Runtime::Now();
-            if (now < nextSpawn) return;
+            if (now < nextSpawn || !SpawnPace::Ready()) return;
             const auto empty = std::find_if(blocks.begin(), blocks.end(), [](const Block& block) { return !block.filled; });
             if (empty == blocks.end()) return;
             nextSpawn = now + kSpawnGap;

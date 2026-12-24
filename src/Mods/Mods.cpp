@@ -27,6 +27,7 @@
 #include "Protection.hpp"
 #include "QuickWheel.hpp"
 #include "Rig.hpp"
+#include "Size.hpp"
 #include "Survival.hpp"
 #include "Tags.hpp"
 #include "Travel.hpp"
@@ -561,8 +562,7 @@ namespace Hamburbur::Mods {
         AddToggle(Category::kSpeed, "Pull Mod", "Hold grip while pushing off to go further", PullMod);
         AddToggle(Category::kClimbing, "No Slip", "Your hands never slide", [] { slipFields.Apply(0.0f); }, {}, [] { slipFields.Restore(); });
         AddToggle(Category::kSelf, "Long Arms", "Uses the arm length from Movement Settings", LongArms, {}, RestoreArms, {"Size Changer"});
-        AddToggle(Category::kSelf, "Size Changer", "Uses the player size from Movement Settings",
-                  [] { player->SetScale(Options::playerSize.Float()); }, {}, [] { player->SetScale(1.0f); });
+        Size::Register();
         AddToggle(Category::kSpeed, "Time Changer", "Uses the time scale from Movement Settings",
                   [] { ::Time::SetTimeScale(Options::timeScale.Float()); }, {}, [] { ::Time::SetTimeScale(1.0f); });
         AddToggle(Category::kSpeed, "Slow Time", "Caps your own speed at 1.5 m/s", SlowTime);
@@ -631,12 +631,6 @@ namespace Hamburbur::Mods {
         AddToggle(Category::kVisual, "Monster Tracers", "Lines from your hand to every monster", [] { Tracers(mobTracers, true); }, {}, [] { mobTracers.Clear(); });
         AddToggle(Category::kVisual, "Monster Boxes", "Boxes around every monster", [] { Boxes(mobBoxes, true); }, {}, [] { mobBoxes.Clear(); });
 
-        for (const auto& place : Data::places) {
-            AddButton(Category::kPlaces, place.name, "Teleports you there", [&place] {
-                TeleportTo(place.position[0], place.position[1], place.position[2]);
-            });
-        }
-
         const auto needs = [](std::initializer_list<const char*> names, std::function<bool()> test) {
             for (const auto& mod : Registry::Mods()) {
                 for (const char* name : names) if (mod->name == name) mod->supported = test;
@@ -644,7 +638,6 @@ namespace Hamburbur::Mods {
         };
         needs({"No Slip"}, [] { return HasField("GorillaLocomotion", "defaultSlideFactor"); });
         needs({"Time Changer"}, [] { return ::Time::TimeScaleSetter().Usable(); });
-        needs({"Size Changer"}, [] { return HasMethod("GorillaLocomotion", "set_playerScale", 1); });
         needs({"Item Gun", "Spawn Item"}, [] { return HasMethod("PrefabGenerator", "SpawnItem", 5) || HasMethod("PrefabGenerator", "SpawnItem", 4); });
         needs({"Monster Gun", "Spawn Monster"}, Monsters::CanSpawn);
         needs({"Effect Gun", "Hand Effects"}, [] { return HasMethod("ParticleManager", "Play", 5); });

@@ -1,10 +1,12 @@
 #include "Prefabs.hpp"
+#include "BurgerBot.hpp"
 #include "Categories.hpp"
 #include "Core.hpp"
 #include "Data.hpp"
 #include "Gun.hpp"
 #include "ItemMods.hpp"
 #include "SpawnGuard.hpp"
+#include "SpawnPace.hpp"
 
 #include <algorithm>
 #include <memory>
@@ -99,6 +101,7 @@ namespace Hamburbur::Prefabs {
 
         void DeleteAll() {
             ItemMods::StopSpawning();
+            BurgerBot::Forget();
             Prune();
             int left = 0;
             for (const Entry& entry : spawned) {
@@ -182,6 +185,7 @@ namespace Hamburbur::Prefabs {
             return nullptr;
         }
         if (!SpawnGuard::Begin(name)) return nullptr;
+        SpawnPace::Count();
         Il2CppObject* object = spawn(prefab, position, rotation);
         if (!object) {
             Runtime::Notify("Could not spawn " + name, "Join a room first");

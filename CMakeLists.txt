@@ -176,6 +176,7 @@ add_library(HamburburAC SHARED
         src/Mods/QuickWheel.cpp
         src/Mods/Rig.cpp
         src/Mods/RobotVoice.cpp
+        src/Mods/Size.cpp
         src/Mods/Sound.cpp
         src/Mods/Speech.cpp
         src/Mods/Survival.cpp

@@ -6,6 +6,7 @@
 #include "LinePool.hpp"
 #include "Prefabs.hpp"
 #include "SpawnGuard.hpp"
+#include "SpawnPace.hpp"
 #include "Weapons.hpp"
 
 #include <android/log.h>
@@ -26,7 +27,7 @@ namespace Hamburbur::ItemMods {
     namespace {
         const Vector3 kUp(0.0f, 1.0f, 0.0f);
 
-        constexpr float kMostPerSecond = 40.0f;
+        constexpr float kMostPerSecond = static_cast<float>(SpawnPace::kMostPerSecond);
         constexpr int kAtOnce = 10;
         constexpr int kLayer = 25;
         constexpr std::size_t kMostKept = 250;
@@ -83,6 +84,7 @@ namespace Hamburbur::ItemMods {
         Mod* resizeSpawned = nullptr;
         Mod* randomSpawned = nullptr;
         double nextWarning = 0.0;
+        double nextBusy = 0.0;
 
         BNM::Class ObjectType() {
             static BNM::Class type = Find("GrabbableObject");
@@ -460,7 +462,7 @@ namespace Hamburbur::ItemMods {
 
     static void SpawnTurns(double now) {
         nextTurn = std::max(nextTurn, now - 0.1);
-        for (int spawned = 0; spawned < 2 && !turns.empty() && now >= nextTurn; ++spawned) {
+        for (int spawned = 0; spawned < 2 && !turns.empty() && now >= nextTurn && SpawnPace::Ready(); ++spawned) {
             Turn& turn = turns.front();
             nextTurn += turn.gap;
             bool more = false;
@@ -497,9 +499,13 @@ namespace Hamburbur::ItemMods {
 
     void SpawnInTurn(int count, const std::function<bool(int)>& spawn, float perSecond, int atOnce) {
         int next = 0;
-        while (next < std::min(count, atOnce)) if (!spawn(next++)) return;
+        while (next < std::min(count, atOnce) && SpawnPace::Ready()) if (!spawn(next++)) return;
         if (next >= count) return;
-        if (turns.size() >= kMostTurns) return Runtime::Notify("Still spawning", "Wait until the last ones are out");
+        if (turns.size() >= kMostTurns) {
+            if (Runtime::Now() < nextBusy) return;
+            nextBusy = Runtime::Now() + 3.0;
+            return Runtime::Notify("Still spawning", "Wait until the last ones are out");
+        }
         turns.push_back({next, count, 1.0 / perSecond, spawn});
     }
 

@@ -4,6 +4,7 @@
 #include <XRInput.hpp>
 
 #include <cstdint>
+#include <optional>
 
 namespace Hamburbur::Game {
     using BNM::IL2CPP::Il2CppObject;
@@ -67,6 +68,9 @@ namespace Hamburbur::Game {
         bool IsMine();
         std::string DisplayName();
         ::Transform* Part(const char* field);
+        std::optional<float> Scale();
+        void SetScale(float value);
+        static NetPlayer* Local();
     };
 
     struct Pin {
@@ -107,6 +111,8 @@ namespace Hamburbur::Game {
     extern Input input;
 
     float DeltaTime();
+    std::optional<float> BodySize();
+    bool SetBodySize(float value);
     bool Raycast(Vector3 origin, Vector3 direction, RaycastHit& hit, float distance, int layers);
     bool FindWall(Vector3 origin, Vector3 direction, RaycastHit& hit, float distance);
     Color Hue(float hue, float alpha = 1.0f);
