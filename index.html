@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Hamburbur.AC</title>
+<meta name="description" content="Try the Hamburbur.AC mod menu for Animal Company in 3D. Spin it, open its pages and press its buttons.">
+<meta name="theme-color" content="#0a0815">
+<meta property="og:title" content="Hamburbur.AC">
+<meta property="og:description" content="Try the Animal Company mod menu in 3D. Spin it, open its pages and press its buttons.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://paka0987.github.io/Hamburbur.AC/">
+<meta property="og:image" content="https://paka0987.github.io/Hamburbur.AC/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="js/menu.js">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<header id="top">
+<div>
+<h1>Hamburbur.AC</h1>
+<p>Animal Company mod menu for Quest</p>
+</div>
+<nav>
+<button id="sound" type="button" aria-pressed="true">Sound on</button>
+<a href="https://github.com/Paka0987/Hamburbur.AC">GitHub</a>
+</nav>
+<input id="typing" type="text" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Type here" aria-label="Type here">
+</header>
+<main>
+<div id="controls" role="group" aria-label="Menu buttons"></div>
+<ul id="enabled" aria-label="Enabled mods"></ul>
+<p id="loading">Loading the menu</p>
+<p id="trouble">The 3D menu can't run in this browser. You can still <a href="https://github.com/Paka0987/Hamburbur.AC/releases/latest">download it</a>.</p>
+<div id="toasts" role="status" aria-live="polite"></div>
+</main>
+<footer id="bottom">
+<div class="themes">
+<button id="before" type="button" aria-label="Theme before">&lt;</button>
+<output id="theme">hamburbur</output>
+<button id="after" type="button" aria-label="Next theme">&gt;</button>
+</div>
+<button id="face" type="button">Reset view</button>
+<a class="get" href="https://github.com/Paka0987/Hamburbur.AC/releases/latest">Download</a>
+<p class="hint">Drag to spin, press a button to use it, scroll or pinch to zoom.</p>
+<p class="credits">Port by Silly, mods by Rain.lol, Hamburbur by ZlothY</p>
+</footer>
+<noscript><p class="plain">The 3D menu needs JavaScript. You can still <a href="https://github.com/Paka0987/Hamburbur.AC/releases/latest">download it</a>.</p></noscript>
+</body>
+</html>
