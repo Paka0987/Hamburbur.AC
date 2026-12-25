@@ -2,6 +2,8 @@
 
 A mod menu for **Animal Company** on Quest. It is a native ARM64 C++ port of the Hamburbur menu, with its themes, hand menu, sound board and settings.
 
+**[Try the menu in 3D](https://paka0987.github.io/Hamburbur.AC/)** in your browser: spin it, open its pages, press its buttons and switch between all its themes.
+
 ![Menu pages](docs/menu.png)
 
 ## Preview
