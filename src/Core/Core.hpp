@@ -277,6 +277,7 @@ namespace Hamburbur {
         extern Setting& emoteHeight;
         extern Setting& showMenuUser;
         extern Setting& menuOnline;
+        extern Setting& showMyCrown;
         extern Setting& botVoice;
         extern Setting& botHearMe;
         extern Setting& botTeleport;

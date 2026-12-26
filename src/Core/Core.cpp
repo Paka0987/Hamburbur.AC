@@ -286,6 +286,7 @@ namespace Hamburbur {
 
         Setting& showMenuUser = Toggle("Menu", "show_menu_user", "Show Others I Use This Menu", true);
         Setting& menuOnline = Toggle("Menu", "menu_online", "Connect To Menu Server", true);
+        Setting& showMyCrown = Toggle("", "show_my_crown", "See My Crown", true);
 
         Setting& botVoice = Toggle("Burger Bot", "bot_voice", "Bot Answers Out Loud", true);
         Setting& botHearMe = Toggle("Burger Bot", "bot_hear_me", "Bot Listens To You Too", true);

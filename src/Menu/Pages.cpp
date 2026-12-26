@@ -180,7 +180,10 @@ namespace Hamburbur::Pages {
             const int online = Online::Count();
             if (Online::Connected()) rows.push_back(ActionRow("Users Online: " + std::to_string(online), "Everyone who is playing with this menu right now", {}));
             else rows.push_back(ActionRow("Status: " + Online::Status(), "The menu keeps trying by itself", {}));
-            if (Online::Role() == Online::kOwner) rows.push_back(ActionRow("You Are The Owner", "Other menu users see a crown over your head", {}));
+            if (Online::Role() == Online::kOwner) {
+                rows.push_back(ActionRow("You Are The Owner", "Other menu users see a crown over your head. Look up to see it yourself", {}));
+                rows.push_back(SettingRow(Options::showMyCrown));
+            }
             Append(rows, PlayerRows(true));
             if (!Options::showMenuUser.On()) rows.push_back(ActionRow("You are hidden", "While you are hidden you don't see other menu users either", {}));
             else if (Online::Connected() && rows.back().label.find(" m)") == std::string::npos) rows.push_back(ActionRow("No menu users in your code", "People in your code with this menu show up here", {}));

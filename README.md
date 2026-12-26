@@ -52,7 +52,7 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 
 The **Online** page shows how many people are using the menu right now and who in your code has it too.
 
-- **Menu User Markers** draws a diamond over menu users in your code. The owner of the menu always has a gold crown with "Owner" over it, and other menu users see it without turning anything on.
+- **Menu User Markers** draws a diamond over menu users in your code. The owner of the menu always has a gold crown with "Owner" over it, and other menu users see it without turning anything on. The owner sees their own crown by looking up, and **See My Crown** hides it from them.
 - When a newer release is out, a message tells you and **Update Available** shows at the top of the page. Open the launcher and press **Update**.
 - **Show Others I Use This Menu** hides you when it is off. You also stop seeing others then.
 - **Connect To Menu Server** turns all of this off, and nothing is sent anymore.

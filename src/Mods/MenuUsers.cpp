@@ -17,6 +17,7 @@ namespace Hamburbur::MenuUsers {
 
     namespace {
         constexpr std::uintptr_t kCrownLabel = 2;
+        constexpr std::uintptr_t kMyCrownLabel = 3;
         constexpr float kGold[] = {1.0f, 0.8f, 0.15f};
 
         struct User {
@@ -28,6 +29,7 @@ namespace Hamburbur::MenuUsers {
         std::set<std::uint32_t> announced;
         LinePool markers;
         Line crown;
+        Line myCrown;
 
         BNM::Class RunnerType() {
             static BNM::Class type("Fusion", "NetworkRunner");
@@ -92,16 +94,25 @@ namespace Hamburbur::MenuUsers {
             return head && head->Alive() ? head : nullptr;
         }
 
-        void DrawCrown(Vector3 head) {
+        void DrawCrown(Line& line, std::uintptr_t label, Vector3 middle, Vector3 across, Vector3 tall) {
+            const float size = Vector3::Magnitude(tall);
+            line.Draw({middle - across, middle - across * 1.2f + tall, middle - across * 0.5f + tall * 0.45f, middle + tall * 1.3f, middle + across * 0.5f + tall * 0.45f,
+                       middle + across * 1.2f + tall, middle + across, middle - across}, size * 0.14f, Color(kGold[0], kGold[1], kGold[2], 1.0f), true);
+            Labels::Draw(label, "Owner", middle + tall * 2.0f, size * 0.9f, {kGold[0], kGold[1], kGold[2]});
+        }
+
+        void DrawTheirs(Vector3 head) {
             const Vector3 eye = player->Head()->GetPosition();
-            const float distance = Vector3::Distance(eye, head);
-            const float size = std::max(distance * 0.02f, 0.11f);
-            const Vector3 across = Vector3::Cross(kUp, Flat(head - eye)) * size;
-            const Vector3 tall = kUp * size;
-            const Vector3 middle = head + kUp * 0.45f + tall * 0.5f;
-            crown.Draw({middle - across, middle - across * 1.2f + tall, middle - across * 0.5f + tall * 0.45f, middle + tall * 1.3f, middle + across * 0.5f + tall * 0.45f,
-                        middle + across * 1.2f + tall, middle + across, middle - across}, size * 0.14f, Color(kGold[0], kGold[1], kGold[2], 1.0f), true);
-            Labels::Draw(kCrownLabel, "Owner", middle + tall * 2.0f, size * 0.9f, {kGold[0], kGold[1], kGold[2]});
+            const float size = std::max(Vector3::Distance(eye, head) * 0.02f, 0.11f);
+            DrawCrown(crown, kCrownLabel, head + kUp * (0.45f + size * 0.5f), Vector3::Cross(kUp, Flat(head - eye)) * size, kUp * size);
+        }
+
+        void DrawMine() {
+            constexpr float kSize = 0.05f;
+            ::Transform* head = player->Head();
+            const Vector3 right = Flat(head->GetRight());
+            const Vector3 toCrown = Vector3::Cross(right, kUp) * 0.35f + kUp * 0.45f;
+            DrawCrown(myCrown, kMyCrownLabel, head->GetPosition() + toCrown, right * kSize, Vector3::Cross(Vector3::Normalize(toCrown), right) * kSize);
         }
 
         void DrawMarkers() {
@@ -147,8 +158,10 @@ namespace Hamburbur::MenuUsers {
     void Tick() {
         const auto owner = std::find_if(users.begin(), users.end(), [](const User& user) { return user.role == Online::kOwner; });
         ::Transform* head = owner != users.end() ? HeadOf(*owner) : nullptr;
-        if (head) DrawCrown(head->GetPosition());
+        if (head) DrawTheirs(head->GetPosition());
         else crown.Hide();
+        if (Online::Role() == Online::kOwner && Options::showMyCrown.On()) DrawMine();
+        else myCrown.Hide();
     }
 
     int Role(NetPlayer* other) {
