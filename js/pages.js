@@ -288,9 +288,12 @@ export class Pages {
         if (name === "Waypoints") return this.waypoints();
         if (name === "Item Kit") return [this.action("Spawn My Kit", "Spawns every item in your kit in front of you"), this.action("Add Held Item", "Adds what you hold to your kit, with its size and color")];
         if (name === "Players") return [this.say("Nobody is here", "In the game, press a player to teleport to them")];
-        if (name === "Menu Users") {
+        if (name === "Online") {
             const markers = this.where((mod) => mod.page === name);
-            return [this.say("No other menu users here", "People in your code with this menu show up here"), ...markers, this.settingRow(this.options.show_menu_user)];
+            return [this.say("Users Online: 0", "In the game this counts everyone who is playing with this menu right now"), this.say("No menu users in your code", "People in your code with this menu show up here"), ...markers, this.settingRow(this.options.show_menu_user), this.settingRow(this.options.menu_online)];
+        }
+        if (name === "Goop Builds") {
+            return [...this.where((mod) => mod.page === name), this.action("Save Held Build", "Hold items you stuck together with goop, then type a name"), this.action("Add Build By Code", "Type the code of a build somebody shared")];
         }
         if (name === kBot) return this.bot();
         if (name === "Sound Board") return this.sounds();
