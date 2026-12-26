@@ -1,5 +1,6 @@
 #include "HandMenu.hpp"
 #include "Core.hpp"
+#include "Online.hpp"
 #include "Pages.hpp"
 #include "Scene.hpp"
 #include "Sound.hpp"
@@ -77,6 +78,7 @@ namespace Hamburbur::HandMenu {
         std::vector<CategorySlot> categorySlots;
         std::vector<std::pair<int, std::string>> letterKeys;
         int titleNode = -1;
+        int versionNode = -1;
         int categoryLast = -1;
         int categoryNext = -1;
         bool ownSearch = false;
@@ -133,6 +135,12 @@ namespace Hamburbur::HandMenu {
         std::array<float, 3> SecondColour() {
             if (Options::customColours.On()) return {Options::secondRed.Float(), Options::secondGreen.Float(), Options::secondBlue.Float()};
             return menu->Theme().second;
+        }
+
+        std::string Version() {
+            if (Online::Outdated()) return "Update!";
+            const int online = Online::Count();
+            return online > 0 ? std::to_string(online) + " online" : kVersion;
         }
 
         std::string Title() { return Options::themeNameTitle.On() ? Options::theme.Text() : Config::MenuName(); }
@@ -348,7 +356,7 @@ namespace Hamburbur::HandMenu {
             const Pack::Theme& theme = menu->Theme();
             titleNode = theme.Find("Title");
             menu->SetText(titleNode, Title());
-            menu->SetText(theme.Find("Version"), kVersion);
+            versionNode = theme.Find("Version");
             LoadButtons(theme);
 
             if (category.empty()) category = Pages::Remembered();
@@ -784,6 +792,7 @@ namespace Hamburbur::HandMenu {
         if (now >= nextRefresh) Refresh();
         AnimateButtons();
         AnimateTitle();
+        menu->SetText(versionNode, Version());
         menu->Animate(now);
     }
 }

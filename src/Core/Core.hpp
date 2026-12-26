@@ -59,7 +59,7 @@ namespace Hamburbur {
         std::string name;
         float distance;
         float position[3];
-        bool menuUser = false;
+        int menuRole = -1;
     };
 
     struct Toast {
@@ -276,6 +276,7 @@ namespace Hamburbur {
         extern Setting& emoteHover;
         extern Setting& emoteHeight;
         extern Setting& showMenuUser;
+        extern Setting& menuOnline;
         extern Setting& botVoice;
         extern Setting& botHearMe;
         extern Setting& botTeleport;

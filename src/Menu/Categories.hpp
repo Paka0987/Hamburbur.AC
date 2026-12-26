@@ -11,7 +11,8 @@ namespace Hamburbur::Category {
     inline constexpr const char* kTeleport = "Teleport";
     inline constexpr const char* kWaypoints = "Waypoints";
     inline constexpr const char* kPlayers = "Players";
-    inline constexpr const char* kMenuUsers = "Menu Users";
+
+    inline constexpr const char* kOnline = "Online";
 
     inline constexpr const char* kSelf = "Yourself";
     inline constexpr const char* kRig = "Rig";
@@ -27,6 +28,7 @@ namespace Hamburbur::Category {
     inline constexpr const char* kEditItems = "Edit Items";
     inline constexpr const char* kLoot = "Loot";
     inline constexpr const char* kBuilder = "Builder";
+    inline constexpr const char* kGoop = "Goop Builds";
     inline constexpr const char* kPrefabs = "Prefabs";
     inline constexpr const char* kPrefabList = "Prefab List";
 
@@ -58,7 +60,6 @@ namespace Hamburbur::Category {
             {kTeleport, kTop},
             {kWaypoints, kTeleport},
             {kPlayers, kTeleport},
-            {kMenuUsers, kTeleport},
             {kSelf, kTop},
             {kRig, kSelf},
             {kVisual, kTop},
@@ -71,6 +72,7 @@ namespace Hamburbur::Category {
             {kEditItems, kItems},
             {kLoot, kItems},
             {kBuilder, kItems},
+            {kGoop, kItems},
             {kPrefabs, kItems},
             {kPrefabList, kPrefabs},
             {kMonsters, kTop},
@@ -82,6 +84,7 @@ namespace Hamburbur::Category {
             {kEmotes, kFun},
             {kSoundBoard, kFun},
             {kBurgerBot, kTop},
+            {kOnline, kTop},
             {kExperimental, kTop},
     };
 
@@ -105,6 +108,7 @@ namespace Hamburbur::Category {
             "Resize Spawned Items", "Color Spawned Items", "Randomize Spawned Items", "Randomize My Items",
             "Loot Gun", "Gather Loot", "Send Nearby Loot", "Auto Send Loot",
             "Builder Mode", "Undo Block", "Clear Build", "Save Build", "Load Build",
+            "Spawn Goop Build",
             "Spawn Prefab", "Prefab Gun", "Prefab Delete Gun", "Delete Last Prefab", "Delete All Prefabs", "Unblock Crashed Spawns",
             "Spawn Monster", "Monster Gun", "Monster Shield", "Monster Alarm", "Freeze Monsters", "Kill All Monsters", "Rainbow Monsters",
             "Projectile Gun", "Spawn Projectiles",

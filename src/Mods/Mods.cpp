@@ -12,6 +12,7 @@
 #include "Emotes.hpp"
 #include "Experimental.hpp"
 #include "Giveaway.hpp"
+#include "Goop.hpp"
 #include "Gun.hpp"
 #include "HollowPurple.hpp"
 #include "ItemMods.hpp"
@@ -627,6 +628,7 @@ namespace Hamburbur::Mods {
         BlackHole::Register();
         AirStrike::Register();
         Builder::Register();
+        Goop::Register();
         Emotes::Register();
         BurgerBot::Register();
         Experimental::Register();
@@ -671,7 +673,7 @@ namespace Hamburbur::Mods {
             ::Transform* head = other->Part("head");
             if (!head || !head->Alive()) continue;
             const Vector3 position = head->GetPosition();
-            entries.push_back({other->DisplayName(), Vector3::Distance(origin, position), {position.x, position.y, position.z}, MenuUsers::Has(other)});
+            entries.push_back({other->DisplayName(), Vector3::Distance(origin, position), {position.x, position.y, position.z}, MenuUsers::Role(other)});
         }
         Runtime::SetPlayers(std::move(entries));
     }

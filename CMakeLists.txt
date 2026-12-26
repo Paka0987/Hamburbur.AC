@@ -162,6 +162,8 @@ add_library(HamburburAC SHARED
         src/Mods/Emotes.cpp
         src/Mods/Experimental.cpp
         src/Mods/Giveaway.cpp
+        src/Mods/Goop.cpp
+        src/Mods/GoopStore.cpp
         src/Mods/HollowPurple.cpp
         src/Mods/ItemMods.cpp
         src/Mods/ItemWeight.cpp
@@ -187,6 +189,9 @@ add_library(HamburburAC SHARED
         src/Mods/Vision.cpp
         src/Mods/VoiceChanger.cpp
         src/Mods/Weapons.cpp
+        src/Net/Link.cpp
+        src/Net/Online.cpp
+        src/Net/Socket.cpp
         src/Overlay/XrHands.cpp
         src/Overlay/XrHook.cpp
         src/Overlay/XrMenuBridge.cpp
@@ -200,6 +205,9 @@ add_library(HamburburAC SHARED
         extern/imgui/backends/imgui_impl_vulkan.cpp
 )
 
+set(HAMBURBUR_BUILD 0 CACHE STRING "Release number, 0 turns the update message off")
+set_source_files_properties(src/Net/Online.cpp PROPERTIES COMPILE_DEFINITIONS HAMBURBUR_BUILD=${HAMBURBUR_BUILD})
+
 set_source_files_properties(assets/Assets.S PROPERTIES
         INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/assets
         OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/menu.pack;${CMAKE_CURRENT_SOURCE_DIR}/assets/emotes.pack;${CMAKE_CURRENT_SOURCE_DIR}/assets/voice.pack"
@@ -210,6 +218,7 @@ target_include_directories(HamburburAC PRIVATE
         src/Game
         src/Menu
         src/Mods
+        src/Net
         src/Overlay
         extern/json
         extern/imgui

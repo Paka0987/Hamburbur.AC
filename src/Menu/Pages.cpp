@@ -1,9 +1,12 @@
 #include "Pages.hpp"
 #include "BurgerBot.hpp"
 #include "Categories.hpp"
+#include "Goop.hpp"
+#include "GoopStore.hpp"
 #include "Kits.hpp"
 #include "Mods.hpp"
 #include "NameList.hpp"
+#include "Online.hpp"
 #include "Sound.hpp"
 #include "Travel.hpp"
 
@@ -65,9 +68,15 @@ namespace Hamburbur::Pages {
             return row;
         }
 
+        std::string OnlineMark() {
+            if (Online::Outdated()) return " (Update!)";
+            const int online = Online::Count();
+            return online > 0 ? " (" + std::to_string(online) + ")" : "";
+        }
+
         Row LinkRow(const std::string& category, bool arrow) {
             Row row;
-            row.label = Label(category) + (arrow ? " >" : "");
+            row.label = Label(category) + (category == Category::kOnline ? OnlineMark() : "") + (arrow ? " >" : "");
             row.target = category;
             return row;
         }
@@ -113,16 +122,21 @@ namespace Hamburbur::Pages {
             return rows;
         }
 
+        std::string RoleMark(int role) {
+            if (role < 0) return "";
+            return role == Online::kOwner ? " [Owner]" : role == Online::kAdmin ? " [Admin]" : " [Menu]";
+        }
+
         std::vector<Row> PlayerRows(bool onlyMenuUsers) {
             std::vector<Row> rows;
             for (const PlayerEntry& entry : Runtime::Players()) {
-                if (onlyMenuUsers && !entry.menuUser) continue;
+                if (onlyMenuUsers && entry.menuRole < 0) continue;
                 char distance[24];
                 std::snprintf(distance, sizeof distance, " (%.0f m)", entry.distance);
                 const float x = entry.position[0];
                 const float y = entry.position[1];
                 const float z = entry.position[2];
-                const std::string mark = entry.menuUser && !onlyMenuUsers ? " [Menu]" : "";
+                const std::string mark = onlyMenuUsers && entry.menuRole < Online::kAdmin ? "" : RoleMark(entry.menuRole);
                 rows.push_back(ActionRow(entry.name + mark + distance, "Teleport yourself to this player", [x, y, z] {
                     Runtime::Post([x, y, z] { Hamburbur::Mods::TeleportTo(x, y, z); });
                 }));
@@ -157,11 +171,44 @@ namespace Hamburbur::Pages {
             return rows;
         }
 
-        std::vector<Row> MenuUserRows() {
-            std::vector<Row> rows = PlayerRows(true);
-            if (rows.empty()) rows.push_back(ActionRow("No other menu users here", "People in your code with this menu show up here", {}));
-            Append(rows, ModsWhere([](const Mod& mod) { return mod.category == Category::kMenuUsers; }));
+        std::vector<Row> OnlineRows() {
+            std::vector<Row> rows;
+            if (Online::Outdated()) {
+                rows.push_back(ActionRow("Update Available: Build " + std::to_string(Online::NewestBuild()),
+                                         "You have build " + std::to_string(Online::Build()) + ". Open the Hamburbur Launcher and press Update", {}));
+            }
+            const int online = Online::Count();
+            if (Online::Connected()) rows.push_back(ActionRow("Users Online: " + std::to_string(online), "Everyone who is playing with this menu right now", {}));
+            else rows.push_back(ActionRow("Status: " + Online::Status(), "The menu keeps trying by itself", {}));
+            if (Online::Role() == Online::kOwner) rows.push_back(ActionRow("You Are The Owner", "Other menu users see a crown over your head", {}));
+            Append(rows, PlayerRows(true));
+            if (!Options::showMenuUser.On()) rows.push_back(ActionRow("You are hidden", "While you are hidden you don't see other menu users either", {}));
+            else if (Online::Connected() && rows.back().label.find(" m)") == std::string::npos) rows.push_back(ActionRow("No menu users in your code", "People in your code with this menu show up here", {}));
+            Append(rows, ModsWhere([](const Mod& mod) { return mod.category == Category::kOnline; }));
             rows.push_back(SettingRow(Options::showMenuUser));
+            rows.push_back(SettingRow(Options::menuOnline));
+            return rows;
+        }
+
+        std::vector<Row> GoopRows() {
+            std::vector<Row> rows = ModsWhere([](const Mod& mod) { return mod.category == Category::kGoop; });
+            const auto later = [](void (*task)(const std::string&)) {
+                return [task](const std::string& text) { Runtime::Post([task, text] { task(text); }); };
+            };
+            rows.push_back(AskRow("Save Held Build", "Hold items you stuck together with goop, then type a name", {"Build name", GoopStore::NextName(), later(Goop::SaveHeld)}));
+            rows.push_back(AskRow("Add Build By Code", "Type the code of a build somebody shared", {"Build code", "", later(Goop::AddByCode)}));
+            const auto picked = GoopStore::Picked();
+            for (const GoopStore::Build& build : GoopStore::All()) {
+                Row row = ActionRow(build.name + " (" + std::to_string(build.pieces) + " pieces)", "Picks this for Spawn Goop Build", [name = build.name] { GoopStore::Pick(name); });
+                row.fixed = false;
+                row.active = picked && picked->name == build.name;
+                rows.push_back(std::move(row));
+            }
+            if (!picked) return rows;
+            const std::string name = picked->name;
+            if (picked->code.empty()) rows.push_back(ActionRow("Get Code For " + name, "Puts the build online so others can add it with a code", [name, later] { later(Goop::GetCode)(name); }));
+            else rows.push_back(ActionRow("Code: " + picked->code, "Others type this in Add Build By Code to get " + name, {}));
+            rows.push_back(ActionRow("Delete " + name, "Deletes this build and its code", [name, later] { later(Goop::Remove)(name); }));
             return rows;
         }
 
@@ -225,7 +272,7 @@ namespace Hamburbur::Pages {
         }
 
         bool IsPage(const std::string& name) {
-            for (const char* page : {Category::kItemList, Category::kMonsterList, Category::kPrefabList, Category::kWaypoints, Category::kKit, Category::kPlayers, Category::kSoundBoard, Category::kBurgerBot, Category::kMenuUsers}) {
+            for (const char* page : {Category::kItemList, Category::kMonsterList, Category::kPrefabList, Category::kWaypoints, Category::kKit, Category::kPlayers, Category::kSoundBoard, Category::kBurgerBot, Category::kOnline, Category::kGoop}) {
                 if (name == page) return true;
             }
             return false;
@@ -294,7 +341,8 @@ namespace Hamburbur::Pages {
             if (category == Category::kWaypoints) return WaypointRows();
             if (category == Category::kKit) return KitRows();
             if (category == Category::kPlayers) return PlayerRows(false);
-            if (category == Category::kMenuUsers) return MenuUserRows();
+            if (category == Category::kOnline) return OnlineRows();
+            if (category == Category::kGoop) return GoopRows();
             if (category == Category::kBurgerBot) return BurgerBotRows();
             if (category == Category::kSoundBoard) return SoundRows();
             if (category == kConfig) return ConfigRows();

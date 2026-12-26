@@ -1,7 +1,5 @@
 # Hamburbur.AC
 
-THIS IS THE ORIGINAL MENU IF YOU GOT IT FROM ANYWHERE ELSE IT IS FAKE
-
 A mod menu for **Animal Company** on Quest. It is a native ARM64 C++ port of the Hamburbur menu, with its themes, hand menu, sound board and settings.
 
 **[Try the menu in 3D](https://paka0987.github.io/Hamburbur.AC/)** in your browser: spin it, open its pages, press its buttons and switch between all its themes.
@@ -27,14 +25,15 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 | Settings | Mod settings, themes, menu, color, animation, sound, notifications, laser panel, presets and credits |
 | Enabled Mods / Favorite Mods | Quick access to what you use |
 | Movement | Flying, Speed, Climbing, Stick Walk, Jump Button, Glider, Soft Landing, Web Shooters, Noclip, Gravity Modifier |
-| Teleport | Waypoints, Players, Menu Users, Teleport Gun, Ender Pearl, Home Trip, Go Back, Rewind, Unstuck, Void Rescue |
+| Teleport | Waypoints, Players, Teleport Gun, Ender Pearl, Home Trip, Go Back, Rewind, Unstuck, Void Rescue |
 | Yourself | Rig (Ghost Monkey, Invisible and more), RPC Blocker, Size Changer, Voice Changer, Long Arms, Quick Wheel, Punch Mod, money |
 | Visual | ESP (radar, names, boxes, tracers, Breadcrumb Trail), Night Vision, Head Lamp, Wrist Info, Performance Mode |
-| Items | Spawn Items, Item Kit, Bags, Edit Items, Loot, Builder, Prefabs, Recall Item, Bring My Items, Item Finder |
+| Items | Spawn Items, Item Kit, Bags, Edit Items, Loot, Builder, Goop Builds, Prefabs, Recall Item, Bring My Items, Item Finder |
 | Monsters | Monster List and monster spawning, Monster Shield, Monster Alarm, Freeze Monsters, Kill All Monsters |
 | Weapons | Held Weapons (ammo, fire rate, recoil), Powers (Air Strike, Hollow Purple, Item Domain, Item Black Hole), Projectile Gun |
 | Fun | Emotes, Sound Board, Hand Effects, Effect Gun, Sound Button |
 | Burger Bot | A talking bot that listens to voice chat and spawns items or teleports you when asked, and Voice Control for your own mods |
+| Online | How many menu users are online, who in your code uses the menu, and update messages |
 | Experimental | Bot Movement, Il2Cpp Dump, Increase Sell Value, Sell From Anywhere, item bags. Not tried in the game yet |
 
 ## Controls
@@ -46,6 +45,26 @@ The pictures are rendered on a PC from the menu's own code and theme models, not
 - **Settings >** at the end of a page opens the settings for the mods on that page. All of them are also in Settings > Mod Settings.
 - **Quick Wheel** (in Yourself): hold the left stick in, point at a favorite mod and let go to switch it. Let go in the middle to cancel. The button can be changed in Settings > Menu Settings.
 - Mods marked `(N/A)` were not found in your game version.
+
+## Online
+
+The **Online** page shows how many people are using the menu right now and who in your code has it too.
+
+- **Menu User Markers** draws a diamond over menu users in your code. The owner of the menu always has a gold crown with "Owner" over it, and other menu users see it without turning anything on.
+- When a newer release is out, a message tells you and **Update Available** shows at the top of the page. Open the launcher and press **Update**.
+- **Show Others I Use This Menu** hides you when it is off. You also stop seeing others then.
+- **Connect To Menu Server** turns all of this off, and nothing is sent anymore.
+
+The menu connects to `astro-online.astro-online.workers.dev`. It sends a random account number, the menu version, and a scrambled code of the room you are in with your player number in it, so menu users in the same room can find each other. It never sends your name, your voice or your game account. Goop builds are uploaded when you save one while you are online. The server sees your IP address like every website does and keeps only a scrambled form of it to stop spam.
+
+## Goop builds
+
+**Items > Goop Builds** saves things you stuck together with goop and spawns them again.
+
+1. Stick items together with goop, hold the result and press **Save Held Build**. Type a name for it.
+2. Pick a saved build and press **Spawn Goop Build**.
+
+Every build gets a code while you are online. Others type it in **Add Build By Code** to get their own copy. **Delete** removes the build and its code. A build can have up to 40 pieces, and you can keep 100 builds.
 
 ## Getting around
 
@@ -167,7 +186,7 @@ You need a rooted Quest and Animal Company installed.
 4. Press **Import** next to **Emote sounds** if you want music with the emotes. It downloads the sounds in the `Emote-Sounds` folder of this repository and puts them in the menu's `Sounds` folder.
 5. Press **Play**, then open the menu with **Y**.
 
-Press **Update** when a newer release is out. A game update removes the patch, so press **Patch** again after one. **Unpatch** puts the game's own file back and keeps your menu settings. Other mods in the game's `nativemods` folder are left alone.
+The menu tells you when a newer release is out. Press **Update** then. A game update removes the patch, so press **Patch** again after one. **Unpatch** puts the game's own file back and keeps your menu settings. Other mods in the game's `nativemods` folder are left alone.
 
 **Import** only downloads sounds you don't have yet. Your own sounds stay, but a file with the same name as one in `Emote-Sounds` and a different size is replaced. If the game is open, press **Reload Sounds** in the Sound Board afterwards.
 
@@ -183,7 +202,7 @@ You need Windows, PowerShell, CMake 3.18 or newer, Ninja and Android NDK 27 (mad
 .\build.ps1
 ```
 
-If the NDK is not found, pass its folder:
+A library you build yourself has no release number, so it does not show update messages. If the NDK is not found, pass its folder:
 
 ```powershell
 .\build.ps1 -Ndk 'C:\path\to\ndk\27.0.12077973'
@@ -215,8 +234,11 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/HamburburAC/`.
 | `preset1.json` to `preset3.json` | Saved presets |
 | `Sounds/` | Sound files for the Sound Board and emotes. The launcher can fill it with the emote sounds |
 | `builds/` | Saved builds from Builder Mode |
+| `goop/` | Saved goop builds |
 | `waypoints.json` | Your waypoints and home |
 | `kit.json` | Your item kit |
+| `account.json` | Your random account for the menu server. Do not share it |
+| `online.txt` | Why the last connection to the menu server failed |
 | `dump.cs` | Full Il2Cpp dump of the game, written by Experimental > Il2Cpp Dump |
 | `names.txt` | Class, method and field names of the game, written by Settings > Config > Save Game Names |
 
@@ -229,6 +251,7 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/HamburburAC/`.
 | `src/Game` | Game and Unity bindings, input, gun pointer, spawn safety |
 | `src/Menu` | Hand menu, pages, theme models |
 | `src/Mods` | The mods |
+| `src/Net` | Connection to the menu server |
 | `src/Overlay` | OpenXR laser panel |
 | `assets` | Packed themes, menu sounds, emotes and the speech recognizer |
 | `launcher` | The launcher app and the loader that starts the menu with the game |

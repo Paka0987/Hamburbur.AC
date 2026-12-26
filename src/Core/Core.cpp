@@ -285,6 +285,7 @@ namespace Hamburbur {
         Setting& emoteHeight = Decimal("Emotes", "emote_height", "Emote Hover Height", 1.0f, 0.2f, 5.0f, 0.2f);
 
         Setting& showMenuUser = Toggle("Menu", "show_menu_user", "Show Others I Use This Menu", true);
+        Setting& menuOnline = Toggle("Menu", "menu_online", "Connect To Menu Server", true);
 
         Setting& botVoice = Toggle("Burger Bot", "bot_voice", "Bot Answers Out Loud", true);
         Setting& botHearMe = Toggle("Burger Bot", "bot_hear_me", "Bot Listens To You Too", true);

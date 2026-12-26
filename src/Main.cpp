@@ -11,6 +11,7 @@
 #include "Kits.hpp"
 #include "Labels.hpp"
 #include "Loot.hpp"
+#include "MenuUsers.hpp"
 #include "MenuState.hpp"
 #include "Mods.hpp"
 #include "AirStrike.hpp"
@@ -26,6 +27,7 @@
 #include "NameList.hpp"
 #include "QuickWheel.hpp"
 #include "Protection.hpp"
+#include "Socket.hpp"
 #include "SpawnGuard.hpp"
 #include "Travel.hpp"
 #include "Weapons.hpp"
@@ -159,6 +161,7 @@ namespace {
         Loot::Tick();
         Kits::Tick();
         Experimental::Tick();
+        MenuUsers::Tick();
         Labels::Tick();
         const double menuStart = Runtime::Now();
         if (newFrame) {
@@ -188,6 +191,7 @@ namespace {
 extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     JNIEnv* env = nullptr;
     if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) return JNI_ERR;
+    Net::UseJava(vm);
     Mods::Register();
     XrHook::EnsureInstalled();
     BNM::Loading::AddOnLoadedEvent(OnLoaded);

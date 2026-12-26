@@ -2,7 +2,8 @@ param(
     [string]$Ndk = $env:ANDROID_NDK_HOME,
     [string]$CMake = 'cmake',
     [string]$Ninja = 'ninja',
-    [string]$BuildDir = (Join-Path $PSScriptRoot 'build')
+    [string]$BuildDir = (Join-Path $PSScriptRoot 'build'),
+    [int]$Number = $env:GITHUB_RUN_NUMBER
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,7 +23,7 @@ if (-not $Ndk -or -not (Test-Path (Join-Path $Ndk 'build\cmake\android.toolchain
 $CMake = (Get-Command $CMake).Source
 $Ninja = (Get-Command $Ninja).Source
 
-& $CMake -S $PSScriptRoot -B $BuildDir -G Ninja "-DCMAKE_MAKE_PROGRAM=$Ninja" "-DCMAKE_TOOLCHAIN_FILE=$Ndk\build\cmake\android.toolchain.cmake" '-DANDROID_ABI=arm64-v8a' '-DANDROID_PLATFORM=android-27' '-DANDROID_STL=c++_static' '-DCMAKE_BUILD_TYPE=Release'
+& $CMake -S $PSScriptRoot -B $BuildDir -G Ninja "-DCMAKE_MAKE_PROGRAM=$Ninja" "-DCMAKE_TOOLCHAIN_FILE=$Ndk\build\cmake\android.toolchain.cmake" '-DANDROID_ABI=arm64-v8a' '-DANDROID_PLATFORM=android-27' '-DANDROID_STL=c++_static' '-DCMAKE_BUILD_TYPE=Release' "-DHAMBURBUR_BUILD=$Number"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $CMake --build $BuildDir --target HamburburAC
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

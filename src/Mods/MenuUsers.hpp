@@ -6,6 +6,7 @@
 
 namespace Hamburbur::MenuUsers {
     void Register();
+    void Tick();
     void Update(const std::vector<Game::NetPlayer*>& others);
-    bool Has(Game::NetPlayer* other);
+    int Role(Game::NetPlayer* other);
 }

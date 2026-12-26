@@ -15,5 +15,10 @@ namespace Hamburbur::SpawnPace {
         return recent.size() < kMostPerSecond;
     }
 
+    inline bool Quiet() {
+        Ready();
+        return recent.size() <= 5;
+    }
+
     inline void Count() { recent.push_back(Runtime::Now()); }
 }
